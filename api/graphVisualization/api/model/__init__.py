@@ -1,3 +1,3 @@
-from .graphClass import Graph
+from .graphClass import Graph, Node
 
-__all__ = ["Graph"]
+__all__ = ["Graph", "Node"]
