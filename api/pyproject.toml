@@ -9,4 +9,4 @@ description = "Graph API."
 dependencies = []
 
 [tool.setuptools]
-include = ["graphVisualization"]
+provides = ["graphVisualization"]
