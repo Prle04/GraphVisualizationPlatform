@@ -3,12 +3,12 @@ requires = ["setuptools>=42", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "graph-datasource-wikipedia"
+name = "datasource-wikipedia"
 version = "0.1"
 description = "Wikipedia datasource."
 dependencies = ["requests>=2.28", "graph-api>=0.1"]
 
-[project.entry-points."graph.datasource"]
+[project.entry-points."graphVisualization.datasource"]
 datasource_wikipedia = "wiki_plugin.wikipedia.datasource:WikipediaDatasource"
 
 [tool.setuptools]

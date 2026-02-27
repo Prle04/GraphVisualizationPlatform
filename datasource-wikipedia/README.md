@@ -1,4 +1,4 @@
-# graph-datasource-wikipedia
+# datasource-wikipedia
 
 Wikipedia datasource plugin for the Graph Visualization Platform.
 
@@ -19,13 +19,13 @@ Run these commands from the repository root (`GraphVisualizationPlatform`):
 .\venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -e .\api
-python -m pip install -e .\graph-datasource-wikipedia
+python -m pip install -e .\datasource-wikipedia
 ```
 
 
 ## Reinstall after pyproject/code changes
 ```powershell
-python -m pip install -e .\graph-datasource-wikipedia --upgrade
+python -m pip install -e .\datasource-wikipedia --upgrade
 ```
 
 

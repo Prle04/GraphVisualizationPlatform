@@ -2,7 +2,7 @@ import requests
 from collections import deque
 from typing import List, Set, Dict, Tuple
 
-from graphVisualization.api.model.graphClass import Graph, Node
+from graphVisualization.api.model import Graph, Node
 from graphVisualization.api.services.plugin import DataSourcePlugin
 
 WIKIPEDIA_API = "https://en.wikipedia.org/api/rest_v1/page/summary/"
