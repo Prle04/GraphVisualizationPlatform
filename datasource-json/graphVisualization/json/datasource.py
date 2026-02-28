@@ -6,179 +6,312 @@ from graphVisualization.api.model.graphClass import Graph, Node
 
 class JSONDataSource(DataSourcePlugin):
 
+    MAX_NODES = 100000
+
     def name(self) -> str:
-        return "JSON Data Source"
+        return "Universal JSON Data Source"
 
     def identifier(self) -> str:
         return "json_datasource"
 
- 
     def capabilities(self) -> dict:
         return {
             "file_format": "JSON",
-            "auto_detection": True,
-            "schema_inference": True,
-            "supports_nodes": True,
-            "supports_edges": True,
-            "supports_weights": True,
-            "supports_attributes": True,
-            "cyclic_graphs": True,
-            "directed_graphs": True,
-            "large_dataset_optimized": True
+            "universal_json_support": True
         }
-    
-    
+
+
+    def _get_or_create_node(self, graph, nodes, node_id):
+
+        if len(nodes) >= self.MAX_NODES:
+            return None
+
+        node_id = str(node_id)
+
+        if node_id not in nodes:
+            node = Node(node_id)
+            graph.add_node(node)
+            nodes[node_id] = node
+
+        return nodes[node_id]
+
+   
     def _detect_relation_keys(self, edges):
-        pair_counter = {}
 
-        scan_limit = min(len(edges), 50)
+        COMMON_SOURCE = [
+            "source", "from", "src",
+            "start", "parent", "u"
+        ]
 
-        for e in edges[:scan_limit]:
+        COMMON_TARGET = [
+            "target", "to", "dst",
+            "end", "child", "v"
+        ]
+
+        sample = edges[:50]
+
+        for e in sample:
 
             if not isinstance(e, dict):
                 continue
 
-            string_fields = [
-                k for k, v in e.items()
-                if isinstance(v, str)
-            ]
+            for s in COMMON_SOURCE:
+                for t in COMMON_TARGET:
+                    if s in e and t in e:
+                        return s, t
 
-            for i in range(len(string_fields)):
-                for j in range(len(string_fields)):
+        counter = {}
+
+        for e in sample:
+
+            if not isinstance(e, dict):
+                continue
+
+            keys = list(e.keys())
+
+            for i in range(len(keys)):
+                for j in range(len(keys)):
+
                     if i == j:
                         continue
 
-                    pair = (string_fields[i], string_fields[j])
+                    pair = (keys[i], keys[j])
+                    counter[pair] = counter.get(pair, 0) + 1
 
-                    pair_counter[pair] = pair_counter.get(pair, 0) + 1
-
-        if not pair_counter:
+        if not counter:
             return None, None
 
-        best_pair = max(pair_counter, key=pair_counter.get)
+        return max(counter, key=counter.get)
+    
 
-        return best_pair
+    def _detect_nodes_edges_schema(self, data):
 
+        if not isinstance(data, dict):
+            return None
+
+        if (
+            "edges" in data
+            and isinstance(data["edges"], list)
+            and (
+                "nodes" in data
+                or "vertices" in data
+            )
+        ):
+            return data["edges"]
+
+        return None
+
+
+    def _find_edges_candidate(self, data):
+
+        PREFERRED_EDGE_KEYS = [
+            "edges",
+            "links",
+            "relations",
+            "connections"
+        ]
+
+        for key in PREFERRED_EDGE_KEYS:
+            if key in data and isinstance(data[key], list):
+                return data[key]
+
+        for v in data.values():
+            if isinstance(v, list):
+                return v
+
+        return None
+
+  
+    def _build_structure_graph(
+        self,
+        graph,
+        data,
+        parent_id="root",
+        nodes=None
+    ):
+
+        if nodes is None:
+            nodes = {}
+
+        if len(nodes) >= self.MAX_NODES:
+            return
+
+        self._get_or_create_node(graph, nodes, parent_id)
+
+        if isinstance(data, dict):
+
+            for key, value in data.items():
+
+                child_id = f"{parent_id}.{key}"
+
+                if self._get_or_create_node(
+                        graph, nodes, child_id):
+
+                    graph.add_edge(parent_id, child_id)
+
+                    self._build_structure_graph(
+                        graph,
+                        value,
+                        child_id,
+                        nodes
+                    )
+
+        elif isinstance(data, list):
+
+            limit = min(len(data), 1000)
+
+            for i in range(limit):
+
+                child_id = f"{parent_id}[{i}]"
+
+                if self._get_or_create_node(
+                        graph, nodes, child_id):
+
+                    graph.add_edge(parent_id, child_id)
+
+                    self._build_structure_graph(
+                        graph,
+                        data[i],
+                        child_id,
+                        nodes
+                    )
+
+        else:
+            value = str(data)
+
+            if len(value) > 30:
+                value = value[:30]
+
+            leaf_id = f"{parent_id}:{value}"
+
+            if self._get_or_create_node(
+                    graph, nodes, leaf_id):
+
+                graph.add_edge(parent_id, leaf_id)
+
+    def _find_edges_deep(self, data, depth=0, max_depth=6):
+
+        if depth > max_depth:
+            return None
+
+        if isinstance(data, dict):
+
+            schema_edges = self._detect_nodes_edges_schema(data)
+            if schema_edges:
+                return schema_edges
+
+            for value in data.values():
+
+                result = self._find_edges_deep(
+                    value,
+                    depth + 1,
+                    max_depth
+                )
+
+                if result:
+                    return result
+
+            candidate = self._find_edges_candidate(data)
+            if candidate:
+                return candidate
+
+        elif isinstance(data, list):
+
+            limit = min(len(data), 20)
+
+            for i in range(limit):
+
+                result = self._find_edges_deep(
+                    data[i],
+                    depth + 1,
+                    max_depth
+                )
+
+                if result:
+                    return result
+
+        return None
+  
     def load(self, **kwargs) -> Graph:
 
         file_path = kwargs.get("file_path")
 
         if not file_path:
-            raise ValueError("file_path is required")
-
-        nodes_key = kwargs.get("nodes_key", "nodes")
-        edges_key = kwargs.get("edges_key", "edges")
-
-        node_id_key = kwargs.get("node_id_key", "id")
-
-        source_key = kwargs.get("source_key")
-        target_key = kwargs.get("target_key")
-
-        weight_key = kwargs.get("weight_key", "weight")
+            raise ValueError("file_path required")
 
         directed = kwargs.get("directed", True)
+        weight_key = kwargs.get("weight_key", "weight")
 
         graph = Graph(directed=directed)
-
         nodes = {}
 
-       
         with open(file_path, encoding="utf-8") as f:
             data = json.load(f)
 
         if isinstance(data, list):
-            data = {edges_key: data}
+            data = {"edges": data}
 
-        
-        for n in data.get(nodes_key, []):
+     
+        edges = self._find_edges_deep(data)
 
-            node_id = n.get(node_id_key)
+        if edges:
 
-            if node_id is None:
-                continue
+            source_key, target_key = \
+                self._detect_relation_keys(edges)
 
-            node_data = {
-                k: v for k, v in n.items()
-                if k != node_id_key
-            }
+            if source_key and target_key:
 
-            node = Node(node_id, data=node_data)
+                edge_count = 0
 
-            graph.add_node(node)
-            nodes[node_id] = node
+                for e in edges:
 
-        edges = data.get(edges_key, [])
+                    if not isinstance(e, dict):
+                        continue
 
-        if not edges:
-            raise ValueError("Dataset does not contain edges.")
+                    source = e.get(source_key)
+                    target = e.get(target_key)
 
-        sample = None
+                    if source is None or target is None:
+                        continue
 
-        for e in edges:
-            if isinstance(e, dict) and e:
-                sample = e
-                break
+                    weight = e.get(weight_key, 1.0)
 
-        if sample is None:
-            raise ValueError("No valid edge objects found.")
+                    if not self._get_or_create_node(
+                            graph, nodes, source):
+                        continue
 
-        if source_key is None or target_key is None:
+                    if not self._get_or_create_node(
+                            graph, nodes, target):
+                        continue
 
-            source_key, target_key = self._detect_relation_keys(edges)
+                    graph.add_edge(
+                        str(source),
+                        str(target),
+                        weight
+                    )
 
-            if source_key is None:
-                raise ValueError(
-                    "Could not infer edge endpoints automatically."
-                )
+                    edge_count += 1
 
-        add_node = graph.add_node
-        add_edge = graph.add_edge
+                print("\nJSON DataSource statistics:")
+                print("Mode: AUTO GRAPH")
+                print("Relation:", source_key, "->", target_key)
+                print("Nodes:", len(graph.nodes))
+                print("Edges:", edge_count)
 
-        edge_count = 0
-        skipped_edges = 0
+                return graph
 
       
-        for e in edges:
+        print("\nSwitching to STRUCTURE GRAPH")
 
-            if not isinstance(e, dict):
-                skipped_edges += 1
-                continue
+        self._build_structure_graph(
+            graph,
+            data,
+            "root",
+            nodes
+        )
 
-            source = e.get(source_key)
-            target = e.get(target_key)
-
-            if source is None or target is None:
-                skipped_edges += 1
-                continue
-
-            weight = e.get(weight_key, 1.0)
-
-            edge_attributes = {
-                k: v for k, v in e.items()
-                if k not in (source_key, target_key)
-            }
-
-            if source not in nodes:
-                node = Node(source)
-                add_node(node)
-                nodes[source] = node
-
-            if target not in nodes:
-                node = Node(target)
-                add_node(node)
-                nodes[target] = node
-
-            add_edge(source, target, weight)
-
-            edge_count += 1
-
-       
         print("\nJSON DataSource statistics:")
-        print("Detected relation:", source_key, "->", target_key)
-        print("Plugin capabilities:", self.capabilities())
-        print("Nodes loaded:", len(graph.nodes))
-        print("Edges loaded:", edge_count)
-        print("Skipped edges:", skipped_edges)
-        print("Directed graph:", graph.directed)
+        print("Mode: STRUCTURE")
+        print("Nodes:", len(graph.nodes))
 
         return graph
