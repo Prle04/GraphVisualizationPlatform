@@ -7,7 +7,7 @@ from graphVisualization.api.model import Graph
 class SimpleGraphVisualizer(VisualizationPlugin):
 
     def name(self) -> str:
-        return "Graph simple visualizer"
+        return "Simple view"
 
     def identifier(self) -> str:
         return "visualizer_simple"
