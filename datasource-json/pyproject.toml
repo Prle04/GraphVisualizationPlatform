@@ -3,15 +3,15 @@ requires = ["setuptools>=42", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "datasource-csv"
+name = "datasource-json"
 version = "0.1"
-description = "Component for loading graph data from csv file."
+description = "Component for loading graph data from JSON file."
 dependencies = [
     "graph-api==0.1"
 ]
 
 [project.entry-points."graphVisualization.datasource"]
-csv = "graphVisualization.csv.datasource:CSVDataSource"
+json = "graphVisualization.json.datasource:JSONDataSource"
 
 [tool.setuptools]
-provides = ["graphVisualization.csv.datasource"]
+provides = ["graphVisualization.json.datasource"]

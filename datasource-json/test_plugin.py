@@ -1,12 +1,9 @@
-from graphVisualization.csv.datasource import CSVDataSource
+from graphVisualization.json.datasource import JSONDataSource
 
-
-plugin = CSVDataSource()
+plugin = JSONDataSource()
 
 graph = plugin.load(
-    file_path="test.csv",
-    source_column="source",
-    target_column="target"
+    file_path="test.json"
 )
 
 print("Nodes:")

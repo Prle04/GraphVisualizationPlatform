@@ -1,0 +1,12 @@
+{
+  "nodes": [
+    { "id": "A", "data": { "type": "user" } },
+    { "id": "B", "data": { "type": "user" } },
+    { "id": "C", "data": { "type": "service" } }
+  ],
+  "edges": [
+    { "source": "A", "target": "B" },
+    { "source": "B", "target": "C" },
+    { "source": "C", "target": "A" }
+  ]
+}
