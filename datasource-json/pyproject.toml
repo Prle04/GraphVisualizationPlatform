@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=42", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "datasource-json"
+version = "0.1"
+description = "Component for loading graph data from JSON file."
+dependencies = [
+    "graph-api==0.1"
+]
+
+[project.entry-points."graphVisualization.datasource"]
+json = "graphVisualization.json.datasource:JSONDataSource"
+
+[tool.setuptools]
+provides = ["graphVisualization.json.datasource"]
