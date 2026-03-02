@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=42", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "datasource-wikipedia"
+version = "0.1"
+description = "Wikipedia datasource."
+dependencies = ["requests>=2.28", "graph-api>=0.1"]
+
+[project.entry-points."graphVisualization.datasource"]
+datasource_wikipedia = "wiki_plugin.wikipedia.datasource:WikipediaDatasource"
+
+[tool.setuptools]
+provides = ["WikipediaDatasource"]
+
+[tool.setuptools.package-dir]
+"" = "wikipediaPlugin"
+
+[tool.setuptools.packages.find]
+where = ["wikipediaPlugin"]
+include = ["wiki_plugin*"]

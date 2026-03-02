@@ -20,6 +20,7 @@
                     <div class="control-group">
                         <label>File:</label>
                         <input type="text">
+                        <button>Open</button>
                         <label>Search:</label>
                         <input type="text">
                     </div>
@@ -48,10 +49,9 @@
                 <div class="sidebar">
 
                     <div class="view-switch">
-                        {% if datasource_plugins %}
-                            {% for p in datasource_plugins %}
-                                <!--Prikazivanje dostupnih plugina korisniku-->
-                                <a href="{% url 'datasource_plugin' id=p.identifier %}">{{p.name}}</a>
+                        {% if visualizer_plugins %}
+                            {% for p in visualizer_plugins %}
+                                <a href="{% url 'visualizer_plugin' id=p.identifier %}">{{p.name}}</a>
                             {% endfor %}
                         {% else %}
                             <h5>Not recognized any visualization plugin</h5>
@@ -74,7 +74,7 @@
                 <div class="main-panel">
 
                     <div class="graph-area bordered-box">
-                        <!-- EMPTY SPACE FOR GRAPH -->
+                        {{ graph_html | safe }}
                     </div>
 
                     <div class="console bordered-box" id="console">
