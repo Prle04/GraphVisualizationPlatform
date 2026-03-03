@@ -7,6 +7,7 @@ from graphVisualization.api.model.graphClass import Graph, Node
 class JSONDataSource(DataSourcePlugin):
 
     MAX_NODES = 100000
+    MAX_EDGES = 200000
 
     def name(self) -> str:
         return "Universal JSON Data Source"
@@ -262,8 +263,13 @@ class JSONDataSource(DataSourcePlugin):
             if source_key and target_key:
 
                 edge_count = 0
+                seen_edges = set()
 
                 for e in edges:
+
+                    if edge_count >= self.MAX_EDGES:
+                        print("Edge limit reached")
+                        break
 
                     if not isinstance(e, dict):
                         continue
@@ -283,6 +289,13 @@ class JSONDataSource(DataSourcePlugin):
                     if not self._get_or_create_node(
                             graph, nodes, target):
                         continue
+
+                    edge_id = (str(source), str(target))
+
+                    if edge_id in seen_edges:
+                        continue
+
+                    seen_edges.add(edge_id)
 
                     graph.add_edge(
                         str(source),
