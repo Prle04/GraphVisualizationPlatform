@@ -9,6 +9,14 @@ class JSONDataSource(DataSourcePlugin):
     MAX_NODES = 100000
     MAX_EDGES = 200000
 
+    COMMON_WEIGHTS = [
+        "weight",
+        "value",
+        "cost",
+        "distance",
+        "capacity"
+    ]
+
     def name(self) -> str:
         return "Universal JSON Data Source"
 
@@ -280,7 +288,23 @@ class JSONDataSource(DataSourcePlugin):
                     if source is None or target is None:
                         continue
 
-                    weight = e.get(weight_key, 1.0)
+                    weight = None
+
+                    
+
+                        
+                    for w in self.COMMON_WEIGHTS:
+                        if w in e:
+                            weight = e[w]
+                            break
+
+                    if weight is None:
+                        weight = e.get(weight_key, 1.0)
+
+                    try:
+                        weight = float(weight)
+                    except (TypeError, ValueError):
+                        weight = 1.0
 
                     if not self._get_or_create_node(
                             graph, nodes, source):
@@ -290,6 +314,8 @@ class JSONDataSource(DataSourcePlugin):
                             graph, nodes, target):
                         continue
 
+                    source = str(source).strip()
+                    target = str(target).strip()
                     edge_id = (str(source), str(target))
 
                     if edge_id in seen_edges:
