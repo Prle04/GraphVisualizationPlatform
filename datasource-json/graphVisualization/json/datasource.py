@@ -35,7 +35,10 @@ class JSONDataSource(DataSourcePlugin):
         if len(nodes) >= self.MAX_NODES:
             return None
 
-        node_id = str(node_id)
+        node_id = str(node_id).strip()
+
+        if not node_id:
+            return None
 
         if node_id not in nodes:
             node = Node(node_id)
@@ -302,7 +305,7 @@ class JSONDataSource(DataSourcePlugin):
                         weight = e.get(weight_key, 1.0)
 
                     try:
-                        weight = float(weight)
+                        weight = float(str(weight).strip())
                     except (TypeError, ValueError):
                         weight = 1.0
 
@@ -316,7 +319,10 @@ class JSONDataSource(DataSourcePlugin):
 
                     source = str(source).strip()
                     target = str(target).strip()
-                    edge_id = (str(source), str(target))
+
+                    if source == target:
+                        continue
+                    edge_id = (source, target)
 
                     if edge_id in seen_edges:
                         continue
@@ -324,8 +330,8 @@ class JSONDataSource(DataSourcePlugin):
                     seen_edges.add(edge_id)
 
                     graph.add_edge(
-                        str(source),
-                        str(target),
+                        source,
+                        target,
                         weight
                     )
 
