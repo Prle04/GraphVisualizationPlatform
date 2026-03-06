@@ -19,6 +19,9 @@ class Graph:
         self.outgoing = {}
         self.incoming = {}
 
+    def edge_count(self):
+        return sum(len(v) for v in self.outgoing.values())
+
     def add_node(self, node: Node):
         self.nodes[node.id] = node
         self.outgoing[node.id] = {}
