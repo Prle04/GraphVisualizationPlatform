@@ -1,7 +1,7 @@
 import os
 from jinja2 import Environment, FileSystemLoader
-from api.graphVisualization.api.services.plugin import VisualizationPlugin
-from api.graphVisualization.api.model import Graph
+from graphVisualization.api.services.plugin import VisualizationPlugin
+from graphVisualization.api.model import Graph
 
 class BlockVisualizer(VisualizationPlugin):
 
