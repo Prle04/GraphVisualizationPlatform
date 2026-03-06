@@ -99,5 +99,7 @@ window.addEventListener("load", function() {
       .attr("y2", d => d.target.y);
     nodeGroup.attr("transform", d => `translate(${d.x},${d.y})`);
   });
+
+  simulation.alpha(1).alphaDecay(0.02).restart();
 });
 </script>
