@@ -34,8 +34,12 @@ window.addEventListener("load", function() {
   }
 
   const simulation = d3.forceSimulation(nodes)
+    .alpha(1)
+    .alphaDecay(0.003)
+    .velocityDecay(0.1)
     .force("link", d3.forceLink(links).id(d => d.id).distance(120))
-    .force("charge", d3.forceManyBody().strength(-300))
+    .force("charge", d3.forceManyBody().strength(-300).distanceMax(700))
+    .force("collision", d3.forceCollide().radius(40).strength(0.9))
     .force("center", d3.forceCenter(width / 2, height / 2));
 
   const link = g.append("g")
@@ -46,21 +50,25 @@ window.addEventListener("load", function() {
     .attr("stroke-width", d => Math.sqrt(d.weight || 1))
     .attr("marker-end", directed ? "url(#arrowhead)" : null);
 
-  const node = g.append("g")
-    .selectAll("circle")
+  const nodeGroup = g.append("g")
+    .selectAll("g")
     .data(nodes)
-    .join("circle")
-    .attr("r", 30)
-    .attr("fill", "#4f8ef7")
+    .join("g")
 
-  const label = g.append("g")
-    .selectAll("text")
-    .data(nodes)
-    .join("text")
-    .text(d => d.id)
+  const node = nodeGroup.append("circle")
+    .attr("r", 30)
+    .attr("fill", "#4f8ef7");
+
+  function shorten(text, maxLength = 8) {
+     return text.length > maxLength ? text.slice(0, maxLength) + "..." : text;
+    }
+
+  nodeGroup.append("text")
+    .text(d => shorten(d.id))
     .attr("font-size", 11)
     .attr("fill", "#eee")
     .attr("text-anchor", "middle")
+    .attr("dy", 4);
 
   const tooltip = d3.select("body").append("div")
     .style("position", "absolute")
@@ -92,8 +100,11 @@ window.addEventListener("load", function() {
       .attr("y1", d => d.source.y)
       .attr("x2", d => d.target.x)
       .attr("y2", d => d.target.y);
-    node.attr("cx", d => d.x).attr("cy", d => d.y);
-    label.attr("x", d => d.x).attr("y", d => d.y);
+    nodeGroup.attr("transform", d => `translate(${d.x},${d.y})`);
   });
+
+  for (let i = 0; i < 1000; ++i) {
+    simulation.tick();
+  }
 });
 </script>
