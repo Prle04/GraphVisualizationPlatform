@@ -17,15 +17,26 @@
             <div class="workspace-tabs">
 
                 {% for ws in workspaces %}
-                <a href="{% url 'set_workspace' ws.id %}"
-                    class="workspace-tab {% if ws.id == active_workspace.id %}active{% endif %}">
-                    {{ ws.id }}
-                </a>
+                <div class="workspace-tab {% if ws.id == active_workspace.id %}active{% endif %}">
+
+                    <a href="{% url 'set_workspace' ws.id %}">
+                        {{ ws.id }}
+                    </a>
+
+                    <a href="{% url 'delete_workspace' ws.id %}" class="workspace-close">
+                        ×
+                    </a>
+
+                </div>
                 {% endfor %}
 
                 <a href="{% url 'create_workspace' %}" class="workspace-add">+</a>
+
             </div>
         </div>
+
+
+        {% if workspaces %}
 
         <!-- TOP BAR -->
         <div class="topbar">
@@ -34,10 +45,12 @@
             </div>
 
             <div class="top-controls">
+
                 <div class="control-group">
                     <label>File:</label>
                     <input type="text">
                     <button>Open</button>
+
                     <label>Search:</label>
                     <input type="text">
                 </div>
@@ -45,36 +58,38 @@
                 <div class="control-group">
                     <label>Filter:</label>
                     <input type="text">
+
                     <select>
                         <option>&gt;</option>
                         <option>&lt;</option>
                         <option>=</option>
                     </select>
+
                     <input type="text">
                 </div>
 
-                <div class="applied">
+                <div class="applied"></div>
 
-                </div>
             </div>
         </div>
+
 
         <!-- MAIN CONTENT -->
         <div class="content">
 
-            <!-- LEFT SIDEBAR -->
+            <!-- SIDEBAR -->
             <div class="sidebar">
 
                 <div class="view-switch">
                     {% if visualizer_plugins %}
                     {% for p in visualizer_plugins %}
-                    <a href="{% url 'visualizer_plugin' id=p.identifier %}">{{p.name}}</a>
+                    <a href="{% url 'visualizer_plugin' id=p.identifier %}">
+                        {{p.name}}
+                    </a>
                     {% endfor %}
                     {% else %}
                     <h5>Not recognized any visualization plugin</h5>
                     {% endif %}
-                    <!--                <button>Simple View</button>-->
-                    <!--                <button>Block View</button>-->
                 </div>
 
                 <div class="tree-view bordered-box">
@@ -87,7 +102,8 @@
 
             </div>
 
-            <!-- MAIN GRAPH AREA -->
+
+            <!-- GRAPH AREA -->
             <div class="main-panel">
 
                 <div class="graph-area bordered-box">
@@ -102,7 +118,6 @@
                     </div>
 
                     <div class="console-content" id="consoleContent">
-                        <!-- Console output goes here -->
                     </div>
 
                 </div>
@@ -110,22 +125,50 @@
             </div>
 
         </div>
+
+
+        {% else %}
+
+        <!-- EMPTY STATE -->
+
+        <div style="display:flex;justify-content:center;align-items:center;height:70vh;flex-direction:column;gap:20px">
+
+            <h1>Welcome to Graph Explorer</h1>
+
+            <p>Create your first workspace to start exploring graphs.</p>
+
+            <a href="{% url 'create_workspace' %}" class="workspace-add">
+                + Create Workspace
+            </a>
+
+        </div>
+
+        {% endif %}
+
+
     </div>
 
     <script>
+
         const toggleBtn = document.getElementById("toggleConsole");
         const consoleBox = document.getElementById("console");
 
-        toggleBtn.addEventListener("click", () => {
-            consoleBox.classList.toggle("collapsed");
+        if (toggleBtn) {
+            toggleBtn.addEventListener("click", () => {
 
-            if (consoleBox.classList.contains("collapsed")) {
-                toggleBtn.textContent = "▲";
-            } else {
-                toggleBtn.textContent = "▼";
-            }
-        });
+                consoleBox.classList.toggle("collapsed");
+
+                if (consoleBox.classList.contains("collapsed")) {
+                    toggleBtn.textContent = "▲";
+                } else {
+                    toggleBtn.textContent = "▼";
+                }
+
+            });
+        }
+
     </script>
+
 </body>
 
 </html>

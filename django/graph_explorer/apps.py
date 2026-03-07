@@ -17,6 +17,5 @@ class GraphExplorerConfig(AppConfig):
 
         self.plugin_service.load_plugins(visualizer_group)
 
-        # kreiraj prvi workspace ako ne postoji
         if not self.workspace_manager.get_active_workspace():
             self.workspace_manager.create_workspace()

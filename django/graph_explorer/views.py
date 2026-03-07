@@ -47,10 +47,8 @@ def visualizer_plugin(request, id):
     workspaces = workspace_manager.get_all_workspaces()
     active_workspace = workspace_manager.get_active_workspace()
 
-    # render graf
     graph_html = simple_view.render(selected_plugin)
 
-    # sacuvaj graf u aktivni workspace
     if active_workspace:
         active_workspace.set_graph(graph_html)
 
@@ -81,5 +79,15 @@ def set_workspace(request, id):
     workspace_manager = app_config.workspace_manager
 
     workspace_manager.set_active_workspace(id)
+
+    return redirect('index')
+
+def delete_workspace(request, id):
+
+    app_config = apps.get_app_config('graph_explorer')
+    workspace_manager = app_config.workspace_manager
+
+    if id in workspace_manager.workspaces:
+        del workspace_manager.workspaces[id]
 
     return redirect('index')
