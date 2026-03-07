@@ -1,8 +1,14 @@
 import os
+from datetime import datetime, date
 from jinja2 import Environment, FileSystemLoader
 from graphVisualization.api.services.plugin import VisualizationPlugin
 from graphVisualization.api.model import Graph
 
+def serialize_node_data(data: dict) -> dict:
+    return {
+        k: v.isoformat() if isinstance(v, (datetime, date)) else v
+        for k, v in data.items()
+    }
 
 class SimpleGraphVisualizer(VisualizationPlugin):
 
@@ -14,7 +20,7 @@ class SimpleGraphVisualizer(VisualizationPlugin):
 
     def visualize(self, graph: Graph) -> str:
         nodes = [
-            {"id": nid, **node.data}
+            {"id": nid, **serialize_node_data(node.data)}
             for nid, node in graph.nodes.items()
         ]
         links = [
