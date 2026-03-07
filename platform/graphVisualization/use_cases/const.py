@@ -1,1 +1,2 @@
 VISUALIZER_GROUP='graphVisualization.visualizer'
+DATASOURCE_GROUP='graphVisualization.datasource'
