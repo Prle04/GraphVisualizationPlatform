@@ -1,28 +1,19 @@
 from django.shortcuts import render, redirect
-from django.apps import apps
-
 from graphVisualization.use_cases.plugin_recognition import PluginService
 from graphVisualization.use_cases.visualizer_view import VisualizerView
-
 from .apps import visualizer_group
-
+from . import singletons
 
 def index(request):
-
-    app_config = apps.get_app_config('graph_explorer')
-
-    plugin_service: PluginService = app_config.plugin_service
-    workspace_manager = app_config.workspace_manager
-
+    plugin_service: PluginService = singletons.plugin_service
+    workspace_manager = singletons.workspace_manager
     visualizer_plugins = plugin_service.plugins[visualizer_group]
-
     workspaces = workspace_manager.get_all_workspaces()
     active_workspace = workspace_manager.get_active_workspace()
-
     graph_html = ""
-    if active_workspace and active_workspace.graph:
-        graph_html = active_workspace.graph
-
+    if active_workspace and active_workspace.graph and active_workspace.visualizer:
+        view = VisualizerView(plugin_service)
+        graph_html = view.render(active_workspace.visualizer, active_workspace.graph)
     return render(
         request,
         'index.html',
@@ -34,34 +25,23 @@ def index(request):
             'active_workspace': active_workspace
         }
     )
-
 
 def visualizer_plugin(request, id):
-
-    request.session['selected_visualizer_plugin'] = id
-    selected_plugin = request.session['selected_visualizer_plugin']
-
-    app_config = apps.get_app_config('graph_explorer')
-
-    plugin_service: PluginService = app_config.plugin_service
-    workspace_manager = app_config.workspace_manager
-
+    plugin_service: PluginService = singletons.plugin_service
+    workspace_manager = singletons.workspace_manager
     visualizer_plugins = plugin_service.plugins[visualizer_group]
-
     view = VisualizerView(plugin_service)
-
     workspaces = workspace_manager.get_all_workspaces()
     active_workspace = workspace_manager.get_active_workspace()
-
-    # Ako workspace već ima graf → koristi ga
-    if active_workspace and active_workspace.graph:
-        graph_html = active_workspace.graph
+    if not active_workspace:
+        return redirect('index')
+    if active_workspace.graph:
+        graph = active_workspace.graph
     else:
-        graph_html = view.render(selected_plugin)
-
-        if active_workspace:
-            active_workspace.set_graph(graph_html)
-
+        graph = view.generate_graph()
+        active_workspace.set_graph(graph)
+    active_workspace.set_visualizer(id)
+    graph_html = view.render(id, graph)
     return render(
         request,
         'index.html',
@@ -74,33 +54,19 @@ def visualizer_plugin(request, id):
         }
     )
 
-
 def create_workspace(request):
-
-    app_config = apps.get_app_config('graph_explorer')
-    workspace_manager = app_config.workspace_manager
-
-    workspace_manager.create_workspace()
-
+    singletons.workspace_manager.create_workspace()
     return redirect('index')
-
 
 def set_workspace(request, id):
-
-    app_config = apps.get_app_config('graph_explorer')
-    workspace_manager = app_config.workspace_manager
-
-    workspace_manager.set_active_workspace(id)
-
+    singletons.workspace_manager.set_active_workspace(id)
     return redirect('index')
 
-
 def delete_workspace(request, id):
-
-    app_config = apps.get_app_config('graph_explorer')
-    workspace_manager = app_config.workspace_manager
-
+    workspace_manager = singletons.workspace_manager
     if id in workspace_manager.workspaces:
         del workspace_manager.workspaces[id]
-
+        if workspace_manager.active_workspace_id == id:
+            remaining = list(workspace_manager.workspaces.keys())
+            workspace_manager.active_workspace_id = remaining[-1] if remaining else None
     return redirect('index')
