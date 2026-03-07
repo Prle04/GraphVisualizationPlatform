@@ -1,83 +1,100 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        {% load static %}
-        <link rel="stylesheet" href="{% static 'style.css' %}"/>
-        <title>{{title}}</title>
-        {% block head_content %}{% endblock %}
-    </head>
-    <body>
-        <div class="app">
 
-            <!-- TOP BAR -->
-            <div class="topbar">
-                <div class="top-left">
-                    <span class="logo">Graph Explorer</span>
-                </div>
+<head>
+    <meta charset="UTF-8">
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'style.css' %}" />
+    <title>{{title}}</title>
+    {% block head_content %}{% endblock %}
+</head>
 
-                <div class="top-controls">
-                    <div class="control-group">
-                        <label>File:</label>
-                        <input type="text">
-                        <button>Open</button>
-                        <label>Search:</label>
-                        <input type="text">
-                    </div>
+<body>
+    <div class="app">
 
-                    <div class="control-group">
-                        <label>Filter:</label>
-                        <input type="text">
-                        <select>
-                            <option>&gt;</option>
-                            <option>&lt;</option>
-                            <option>=</option>
-                        </select>
-                        <input type="text">
-                    </div>
+        <!-- WORKSPACES -->
+        <div class="workspace-bar">
+            <div class="workspace-tabs">
 
-                    <div class="applied">
+                {% for ws in workspaces %}
+                <a href="{% url 'set_workspace' ws.id %}"
+                    class="workspace-tab {% if ws.id == active_workspace.id %}active{% endif %}">
+                    {{ ws.id }}
+                </a>
+                {% endfor %}
 
-                    </div>
-                </div>
+                <a href="{% url 'create_workspace' %}" class="workspace-add">+</a>
+            </div>
+        </div>
+
+        <!-- TOP BAR -->
+        <div class="topbar">
+            <div class="top-left">
+                <span class="logo">Graph Explorer</span>
             </div>
 
-            <!-- MAIN CONTENT -->
-            <div class="content">
-
-                <!-- LEFT SIDEBAR -->
-                <div class="sidebar">
-
-                    <div class="view-switch">
-                        {% if visualizer_plugins %}
-                            {% for p in visualizer_plugins %}
-                                <a href="{% url 'visualizer_plugin' id=p.identifier %}">{{p.name}}</a>
-                            {% endfor %}
-                        {% else %}
-                            <h5>Not recognized any visualization plugin</h5>
-                        {% endif %}
-        <!--                <button>Simple View</button>-->
-        <!--                <button>Block View</button>-->
-                    </div>
-
-                    <div class="tree-view bordered-box">
-                        <h4>Tree View</h4>
-                    </div>
-
-                    <div class="bird-view bordered-box">
-                        <h4>Bird View</h4>
-                    </div>
-
+            <div class="top-controls">
+                <div class="control-group">
+                    <label>File:</label>
+                    <input type="text">
+                    <button>Open</button>
+                    <label>Search:</label>
+                    <input type="text">
                 </div>
 
-                <!-- MAIN GRAPH AREA -->
-                <div class="main-panel">
+                <div class="control-group">
+                    <label>Filter:</label>
+                    <input type="text">
+                    <select>
+                        <option>&gt;</option>
+                        <option>&lt;</option>
+                        <option>=</option>
+                    </select>
+                    <input type="text">
+                </div>
 
-                    <div class="graph-area bordered-box">
-                        {{ graph_html | safe }}
-                    </div>
+                <div class="applied">
 
-                    <div class="console bordered-box" id="console">
+                </div>
+            </div>
+        </div>
+
+        <!-- MAIN CONTENT -->
+        <div class="content">
+
+            <!-- LEFT SIDEBAR -->
+            <div class="sidebar">
+
+                <div class="view-switch">
+                    {% if visualizer_plugins %}
+                    {% for p in visualizer_plugins %}
+                    <a href="{% url 'visualizer_plugin' id=p.identifier %}">{{p.name}}</a>
+                    {% endfor %}
+                    {% else %}
+                    <h5>Not recognized any visualization plugin</h5>
+                    {% endif %}
+                    <!--                <button>Simple View</button>-->
+                    <!--                <button>Block View</button>-->
+                </div>
+
+                <div class="tree-view bordered-box">
+                    <h4>Tree View</h4>
+                </div>
+
+                <div class="bird-view bordered-box">
+                    <h4>Bird View</h4>
+                </div>
+
+            </div>
+
+            <!-- MAIN GRAPH AREA -->
+            <div class="main-panel">
+
+                <div class="graph-area bordered-box">
+                    {{ graph_html | safe }}
+                </div>
+
+                <div class="console bordered-box" id="console">
 
                     <div class="console-header">
                         <span>Console</span>
@@ -90,24 +107,25 @@
 
                 </div>
 
-                </div>
-
             </div>
+
         </div>
+    </div>
 
-        <script>
-            const toggleBtn = document.getElementById("toggleConsole");
-            const consoleBox = document.getElementById("console");
+    <script>
+        const toggleBtn = document.getElementById("toggleConsole");
+        const consoleBox = document.getElementById("console");
 
-            toggleBtn.addEventListener("click", () => {
-                consoleBox.classList.toggle("collapsed");
+        toggleBtn.addEventListener("click", () => {
+            consoleBox.classList.toggle("collapsed");
 
-                if (consoleBox.classList.contains("collapsed")) {
-                    toggleBtn.textContent = "▲";
-                } else {
-                    toggleBtn.textContent = "▼";
-                }
-            });
-        </script>
-    </body>
+            if (consoleBox.classList.contains("collapsed")) {
+                toggleBtn.textContent = "▲";
+            } else {
+                toggleBtn.textContent = "▼";
+            }
+        });
+    </script>
+</body>
+
 </html>
