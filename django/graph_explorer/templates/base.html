@@ -1,83 +1,116 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        {% load static %}
-        <link rel="stylesheet" href="{% static 'style.css' %}"/>
-        <title>{{title}}</title>
-        {% block head_content %}{% endblock %}
-    </head>
-    <body>
-        <div class="app">
 
-            <!-- TOP BAR -->
-            <div class="topbar">
-                <div class="top-left">
-                    <span class="logo">Graph Explorer</span>
+<head>
+    <meta charset="UTF-8">
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'style.css' %}" />
+    <title>{{title}}</title>
+    {% block head_content %}{% endblock %}
+</head>
+
+<body>
+    <div class="app">
+
+        <!-- WORKSPACES -->
+        <div class="workspace-bar">
+            <div class="workspace-tabs">
+
+                {% for ws in workspaces %}
+                <div class="workspace-tab {% if ws.id == active_workspace.id %}active{% endif %}">
+
+                    <a href="{% url 'set_workspace' ws.id %}">
+                        {{ ws.id }}
+                    </a>
+
+                    <a href="{% url 'delete_workspace' ws.id %}" class="workspace-close">
+                        ×
+                    </a>
+
                 </div>
+                {% endfor %}
 
-                <div class="top-controls">
-                    <div class="control-group">
-                        <label>File:</label>
-                        <input type="text">
-                        <button>Open</button>
-                        <label>Search:</label>
-                        <input type="text">
-                    </div>
+                <a href="{% url 'create_workspace' %}" class="workspace-add">+</a>
 
-                    <div class="control-group">
-                        <label>Filter:</label>
-                        <input type="text">
-                        <select>
-                            <option>&gt;</option>
-                            <option>&lt;</option>
-                            <option>=</option>
-                        </select>
-                        <input type="text">
-                    </div>
+            </div>
+        </div>
 
-                    <div class="applied">
 
-                    </div>
-                </div>
+        {% if workspaces %}
+
+        <!-- TOP BAR -->
+        <div class="topbar">
+            <div class="top-left">
+                <span class="logo">Graph Explorer</span>
             </div>
 
-            <!-- MAIN CONTENT -->
-            <div class="content">
+            <div class="top-controls">
 
-                <!-- LEFT SIDEBAR -->
-                <div class="sidebar">
+                <div class="control-group">
+                    <label>File:</label>
+                    <input type="text">
+                    <button>Open</button>
 
-                    <div class="view-switch">
-                        {% if visualizer_plugins %}
-                            {% for p in visualizer_plugins %}
-                                <a href="{% url 'visualizer_plugin' id=p.identifier %}">{{p.name}}</a>
-                            {% endfor %}
-                        {% else %}
-                            <h5>Not recognized any visualization plugin</h5>
-                        {% endif %}
-        <!--                <button>Simple View</button>-->
-        <!--                <button>Block View</button>-->
-                    </div>
-
-                    <div class="tree-view bordered-box">
-                        <h4>Tree View</h4>
-                    </div>
-
-                    <div class="bird-view bordered-box">
-                        <h4>Bird View</h4>
-                    </div>
-
+                    <label>Search:</label>
+                    <input type="text">
                 </div>
 
-                <!-- MAIN GRAPH AREA -->
-                <div class="main-panel">
+                <div class="control-group">
+                    <label>Filter:</label>
+                    <input type="text">
 
-                    <div class="graph-area bordered-box">
-                        {{ graph_html | safe }}
-                    </div>
+                    <select>
+                        <option>&gt;</option>
+                        <option>&lt;</option>
+                        <option>=</option>
+                    </select>
 
-                    <div class="console bordered-box" id="console">
+                    <input type="text">
+                </div>
+
+                <div class="applied"></div>
+
+            </div>
+        </div>
+
+
+        <!-- MAIN CONTENT -->
+        <div class="content">
+
+            <!-- SIDEBAR -->
+            <div class="sidebar">
+
+                <div class="view-switch">
+                    {% if visualizer_plugins %}
+                    {% for p in visualizer_plugins %}
+                    <a href="{% url 'visualizer_plugin' id=p.identifier %}">
+                        {{p.name}}
+                    </a>
+                    {% endfor %}
+                    {% else %}
+                    <h5>Not recognized any visualization plugin</h5>
+                    {% endif %}
+                </div>
+
+                <div class="tree-view bordered-box">
+                    <h4>Tree View</h4>
+                </div>
+
+                <div class="bird-view bordered-box">
+                    <h4>Bird View</h4>
+                </div>
+
+            </div>
+
+
+            <!-- GRAPH AREA -->
+            <div class="main-panel">
+
+                <div class="graph-area bordered-box">
+                    {{ graph_html | safe }}
+                </div>
+
+                <div class="console bordered-box" id="console">
 
                     <div class="console-header">
                         <span>Console</span>
@@ -85,21 +118,44 @@
                     </div>
 
                     <div class="console-content" id="consoleContent">
-                        <!-- Console output goes here -->
                     </div>
 
                 </div>
 
-                </div>
-
             </div>
+
         </div>
 
-        <script>
-            const toggleBtn = document.getElementById("toggleConsole");
-            const consoleBox = document.getElementById("console");
 
+        {% else %}
+
+        <!-- EMPTY STATE -->
+
+        <div style="display:flex;justify-content:center;align-items:center;height:70vh;flex-direction:column;gap:20px">
+
+            <h1>Welcome to Graph Explorer</h1>
+
+            <p>Create your first workspace to start exploring graphs.</p>
+
+            <a href="{% url 'create_workspace' %}" class="workspace-add">
+                + Create Workspace
+            </a>
+
+        </div>
+
+        {% endif %}
+
+
+    </div>
+
+    <script>
+
+        const toggleBtn = document.getElementById("toggleConsole");
+        const consoleBox = document.getElementById("console");
+
+        if (toggleBtn) {
             toggleBtn.addEventListener("click", () => {
+
                 consoleBox.classList.toggle("collapsed");
 
                 if (consoleBox.classList.contains("collapsed")) {
@@ -107,7 +163,12 @@
                 } else {
                     toggleBtn.textContent = "▼";
                 }
+
             });
-        </script>
-    </body>
+        }
+
+    </script>
+
+</body>
+
 </html>
