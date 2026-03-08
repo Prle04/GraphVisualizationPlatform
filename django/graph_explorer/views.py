@@ -1,12 +1,13 @@
 from django.shortcuts import render, redirect
+from django.apps import apps
 from graphVisualization.use_cases.plugin_recognition import PluginService
 from graphVisualization.use_cases.visualizer_view import VisualizerView
 from .apps import visualizer_group
-from . import singletons
 
 def index(request):
-    plugin_service: PluginService = singletons.get_plugin_service()
-    workspace_manager = singletons.get_workspace_manager()
+    app_config = apps.get_app_config('graph_explorer')
+    plugin_service = app_config.plugin_service
+    workspace_manager = app_config.workspace_manager
     visualizer_plugins = plugin_service.plugins[visualizer_group]
     workspaces = workspace_manager.get_all_workspaces()
     active_workspace = workspace_manager.get_active_workspace()
@@ -14,21 +15,18 @@ def index(request):
     if active_workspace and active_workspace.graph and active_workspace.visualizer:
         view = VisualizerView(plugin_service)
         graph_html = view.render(active_workspace.visualizer, active_workspace.graph)
-    return render(
-        request,
-        'index.html',
-        {
-            'title': 'Index',
-            'visualizer_plugins': visualizer_plugins,
-            'graph_html': graph_html,
-            'workspaces': workspaces,
-            'active_workspace': active_workspace
-        }
-    )
+    return render(request, 'index.html', {
+        'title': 'Index',
+        'visualizer_plugins': visualizer_plugins,
+        'graph_html': graph_html,
+        'workspaces': workspaces,
+        'active_workspace': active_workspace
+    })
 
 def visualizer_plugin(request, id):
-    plugin_service: PluginService = singletons.get_plugin_service()
-    workspace_manager = singletons.get_workspace_manager()
+    app_config = apps.get_app_config('graph_explorer')
+    plugin_service = app_config.plugin_service
+    workspace_manager = app_config.workspace_manager
     visualizer_plugins = plugin_service.plugins[visualizer_group]
     view = VisualizerView(plugin_service)
     workspaces = workspace_manager.get_all_workspaces()
@@ -42,28 +40,24 @@ def visualizer_plugin(request, id):
         active_workspace.set_graph(graph)
     active_workspace.set_visualizer(id)
     graph_html = view.render(id, graph)
-    return render(
-        request,
-        'index.html',
-        {
-            'title': 'Index',
-            'visualizer_plugins': visualizer_plugins,
-            'graph_html': graph_html,
-            'workspaces': workspaces,
-            'active_workspace': active_workspace
-        }
-    )
+    return render(request, 'index.html', {
+        'title': 'Index',
+        'visualizer_plugins': visualizer_plugins,
+        'graph_html': graph_html,
+        'workspaces': workspaces,
+        'active_workspace': active_workspace
+    })
 
 def create_workspace(request):
-    singletons.get_workspace_manager().create_workspace()
+    apps.get_app_config('graph_explorer').workspace_manager.create_workspace()
     return redirect('index')
 
 def set_workspace(request, id):
-    singletons.get_workspace_manager().set_active_workspace(id)
+    apps.get_app_config('graph_explorer').workspace_manager.set_active_workspace(id)
     return redirect('index')
 
 def delete_workspace(request, id):
-    workspace_manager = singletons.get_workspace_manager()
+    workspace_manager = apps.get_app_config('graph_explorer').workspace_manager
     if id in workspace_manager.workspaces:
         del workspace_manager.workspaces[id]
         if workspace_manager.active_workspace_id == id:

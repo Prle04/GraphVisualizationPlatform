@@ -1,12 +1,15 @@
 from django.apps import AppConfig
+from graphVisualization.use_cases.plugin_recognition import PluginService
+from graphVisualization.use_cases.workspace_manager import WorkspaceManager
 
 visualizer_group = 'graphVisualization.visualizer'
 
 class GraphExplorerConfig(AppConfig):
     name = 'graph_explorer'
+    plugin_service = PluginService()
+    workspace_manager = WorkspaceManager()
 
     def ready(self):
-        from . import singletons
-        singletons.get_plugin_service().load_plugins(visualizer_group)
-        if not singletons.get_workspace_manager().get_active_workspace():
-            singletons.get_workspace_manager().create_workspace()
+        self.plugin_service.load_plugins(visualizer_group)
+        if not self.workspace_manager.get_active_workspace():
+            self.workspace_manager.create_workspace()
