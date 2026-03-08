@@ -5,8 +5,8 @@ from .apps import visualizer_group
 from . import singletons
 
 def index(request):
-    plugin_service: PluginService = singletons.plugin_service
-    workspace_manager = singletons.workspace_manager
+    plugin_service: PluginService = singletons.get_plugin_service()
+    workspace_manager = singletons.get_workspace_manager()
     visualizer_plugins = plugin_service.plugins[visualizer_group]
     workspaces = workspace_manager.get_all_workspaces()
     active_workspace = workspace_manager.get_active_workspace()
@@ -27,8 +27,8 @@ def index(request):
     )
 
 def visualizer_plugin(request, id):
-    plugin_service: PluginService = singletons.plugin_service
-    workspace_manager = singletons.workspace_manager
+    plugin_service: PluginService = singletons.get_plugin_service()
+    workspace_manager = singletons.get_workspace_manager()
     visualizer_plugins = plugin_service.plugins[visualizer_group]
     view = VisualizerView(plugin_service)
     workspaces = workspace_manager.get_all_workspaces()
@@ -55,15 +55,15 @@ def visualizer_plugin(request, id):
     )
 
 def create_workspace(request):
-    singletons.workspace_manager.create_workspace()
+    singletons.get_workspace_manager().create_workspace()
     return redirect('index')
 
 def set_workspace(request, id):
-    singletons.workspace_manager.set_active_workspace(id)
+    singletons.get_workspace_manager().set_active_workspace(id)
     return redirect('index')
 
 def delete_workspace(request, id):
-    workspace_manager = singletons.workspace_manager
+    workspace_manager = singletons.get_workspace_manager()
     if id in workspace_manager.workspaces:
         del workspace_manager.workspaces[id]
         if workspace_manager.active_workspace_id == id:
