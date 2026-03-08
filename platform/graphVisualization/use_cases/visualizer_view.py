@@ -11,18 +11,21 @@ class VisualizerView(object):
     def __init__(self, plugin_service: PluginService):
         self.__plugin_service = plugin_service
 
-    def render(self, plugin_id: str, **kwargs) -> str:
-        graph_data  = self.__generate_test_graph()
-
+    def render(self, plugin_id: str, graph) -> str:
         graph_html = ""
 
         plugins = self.__plugin_service.plugins[VISUALIZER_GROUP]
+
         for p in plugins:
             if p.identifier() == plugin_id:
-                graph_html = p.visualize(graph_data)
+                graph_html = p.visualize(graph)
+                break
 
         return graph_html
-
+    
+    def generate_graph(self):
+        return self.__generate_test_graph()
+    
     def get_datasource_plugin(self, plugin_name: str = "json"): # plugin_name: str ="datasource_wikipedia"
         for ep in entry_points(group="graphVisualization.datasource"):
             if ep.name == plugin_name:
