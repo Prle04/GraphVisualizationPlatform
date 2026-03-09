@@ -1,23 +1,18 @@
 from django.shortcuts import render, redirect
 from django.apps import apps
+from django.views.decorators.http import require_POST
 from graphVisualization.use_cases.plugin_recognition import PluginService
 from graphVisualization.use_cases.visualizer_view import VisualizerView
-
 from .apps import visualizer_group
 
 
 def index(request):
-
     app_config = apps.get_app_config('graph_explorer')
-
     plugin_service: PluginService = app_config.plugin_service
     workspace_manager = app_config.workspace_manager
-
     visualizer_plugins = plugin_service.plugins[visualizer_group]
-
     workspaces = workspace_manager.get_all_workspaces()
     active_workspace = workspace_manager.get_active_workspace()
-
     return render(
         request,
         'index.html',
@@ -31,25 +26,19 @@ def index(request):
 
 
 def visualizer_plugin(request, id):
-
-    request.session['selected_visualizer_plugin'] = id
-    selected_plugin = request.session['selected_visualizer_plugin']
-
     app_config = apps.get_app_config('graph_explorer')
-
     plugin_service: PluginService = app_config.plugin_service
     workspace_manager = app_config.workspace_manager
-
     visualizer_plugins = plugin_service.plugins[visualizer_group]
-
     view = VisualizerView(plugin_service)
     workspaces = workspace_manager.get_all_workspaces()
     active_workspace = workspace_manager.get_active_workspace()
 
-    graph_html = view.render(selected_plugin)
-
+    # Sacuvaj odabrani plugin u workspace
     if active_workspace:
-        active_workspace.set_graph(graph_html)
+        active_workspace.set_selected_plugin(id)
+
+    graph_html = view.render(id, active_workspace)
 
     return render(
         request,
@@ -57,36 +46,94 @@ def visualizer_plugin(request, id):
         {
             'title': 'Index',
             'visualizer_plugins': visualizer_plugins,
-            'graph_html': active_workspace.graph if active_workspace else graph_html,
+            'graph_html': graph_html,
             'workspaces': workspaces,
             'active_workspace': active_workspace
         }
     )
 
 def create_workspace(request):
-
     app_config = apps.get_app_config('graph_explorer')
     workspace_manager = app_config.workspace_manager
-
     workspace_manager.create_workspace()
-
     return redirect('index')
+
 
 def set_workspace(request, id):
-
     app_config = apps.get_app_config('graph_explorer')
     workspace_manager = app_config.workspace_manager
-
+    plugin_service = app_config.plugin_service
     workspace_manager.set_active_workspace(id)
+    
+    workspace = workspace_manager.get_active_workspace()
+    
+    # Ako workspace ima graph i selected_plugin, renderuj automatski
+    if workspace and workspace.graph and workspace.selected_plugin:
+        view = VisualizerView(plugin_service)
+        graph_html = view.render(workspace.selected_plugin, workspace)
+        visualizer_plugins = plugin_service.plugins[visualizer_group]
+        return render(
+            request,
+            'index.html',
+            {
+                'title': 'Index',
+                'visualizer_plugins': visualizer_plugins,
+                'graph_html': graph_html,
+                'workspaces': workspace_manager.get_all_workspaces(),
+                'active_workspace': workspace
+            }
+        )
+    
+    return redirect('index')
+
+
+def delete_workspace(request, id):
+    app_config = apps.get_app_config('graph_explorer')
+    workspace_manager = app_config.workspace_manager
+    if id in workspace_manager.workspaces:
+        del workspace_manager.workspaces[id]
+    return redirect('index')
+
+
+@require_POST
+def open_file(request):
+    app_config = apps.get_app_config('graph_explorer')
+    workspace_manager = app_config.workspace_manager
+    plugin_service = app_config.plugin_service
+    workspace = workspace_manager.get_active_workspace()
+    json_file = request.FILES.get('json_file')
+
+    if json_file and workspace:
+        try:
+            import tempfile, os
+    
+            with tempfile.NamedTemporaryFile(delete=False, suffix='.json') as tmp:
+                for chunk in json_file.chunks():
+                    tmp.write(chunk)
+                tmp_path = tmp.name
+            
+            view = VisualizerView(plugin_service)
+            view.load_json(tmp_path, workspace)
+            os.unlink(tmp_path)  # obrisi temp fajl nakon ucitavanja
+        except Exception as e:
+            print(f"Error loading file: {e}")
 
     return redirect('index')
 
-def delete_workspace(request, id):
-
+@require_POST
+def search_wikipedia(request):
     app_config = apps.get_app_config('graph_explorer')
     workspace_manager = app_config.workspace_manager
+    plugin_service = app_config.plugin_service
+    workspace = workspace_manager.get_active_workspace()
+    query = request.POST.get('query', '').strip()
 
-    if id in workspace_manager.workspaces:
-        del workspace_manager.workspaces[id]
+    if query and workspace:
+        workspace.set_search(query)
+        try:
+            view = VisualizerView(plugin_service)
+            view.load_wikipedia(query, workspace)
+        except Exception as e:
+            print(f"Error loading wikipedia: {e}")
 
     return redirect('index')

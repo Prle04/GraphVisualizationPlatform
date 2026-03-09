@@ -9,6 +9,7 @@ class Workspace:
 
         self.search_query = None
         self.filters = []
+        self.selected_plugin = None
 
     def set_graph(self, graph):
         self.graph = graph
@@ -27,3 +28,6 @@ class Workspace:
 
     def clear_filters(self):
         self.filters = []
+
+    def set_selected_plugin(self, plugin_id): 
+        self.selected_plugin = plugin_id
