@@ -108,7 +108,7 @@ def open_file(request):
     if json_file and workspace:
         try:
             import tempfile, os
-    
+            workspace.set_filename(json_file.name)
             with tempfile.NamedTemporaryFile(delete=False, suffix='.json') as tmp:
                 for chunk in json_file.chunks():
                     tmp.write(chunk)
