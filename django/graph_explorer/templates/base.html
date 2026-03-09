@@ -47,12 +47,31 @@
             <div class="top-controls">
 
                 <div class="control-group">
-                    <label>File:</label>
-                    <input type="text">
-                    <button>Open</button>
+                    {% if 'json' in datasources %}
+                    <span class="file-label">File:</span>
+                    {% if active_workspace.filename %}
+                    <span class="file-name">📄 {{ active_workspace.filename }}</span>
+                    {% endif %}
+                    <form method="post" action="{% url 'open_file' %}" enctype="multipart/form-data"
+                        style="display:inline;" id="fileForm">
+                        {% csrf_token %}
+                        <input type="file" name="json_file" accept=".json"
+                            onchange="document.getElementById('fileForm').submit()">
+                    </form>
+                    {% endif %}
 
+                    {% if 'datasource_wikipedia' in datasources %}
                     <label>Search:</label>
-                    <input type="text">
+                    <form method="post" action="{% url 'search_wikipedia' %}" style="display:inline;">
+                        {% csrf_token %}
+                        <input type="text" name="query" placeholder="Wikipedia page...">
+                        <button type="submit">Search</button>
+                    </form>
+                    {% endif %}
+
+                    {% if not datasources %}
+                    <span>No datasource plugins available.</span>
+                    {% endif %}
                 </div>
 
                 <div class="control-group">

@@ -1,49 +1,43 @@
 from graphVisualization.api.model import Graph, Node
 from graphVisualization.api.services.plugin import VisualizationPlugin
-
 from .const import VISUALIZER_GROUP, DATASOURCE_GROUP
 from .plugin_recognition import PluginService
-
+from .workspace import Workspace
 from importlib.metadata import entry_points
 
 class VisualizerView(object):
-
     def __init__(self, plugin_service: PluginService):
         self.__plugin_service = plugin_service
 
-    def render(self, plugin_id: str, graph) -> str:
+    def render(self, plugin_id: str, workspace: Workspace) -> str:
+        graph_data = workspace.graph if workspace and workspace.graph else None
+        
+        if graph_data is None:
+            return ""
+        
         graph_html = ""
-
         plugins = self.__plugin_service.plugins[VISUALIZER_GROUP]
-
         for p in plugins:
             if p.identifier() == plugin_id:
-                graph_html = p.visualize(graph)
-                break
-
+                graph_html = p.visualize(graph_data)
         return graph_html
-    
-    def generate_graph(self):
-        return self.__generate_test_graph()
-    
-    def get_datasource_plugin(self, plugin_name: str = "json"): # plugin_name: str ="datasource_wikipedia"
+
+    def load_json(self, file_path: str, workspace: Workspace) -> None:
+        plugin_cls = self.get_datasource_plugin("json")
+        plugin = plugin_cls()
+        graph = plugin.load(file_path=file_path)
+        workspace.set_graph(graph)
+        workspace.set_datasource("json")
+
+    def load_wikipedia(self, query: str, workspace: Workspace, depth: int = 2, max_links: int = 20) -> None:
+        plugin_cls = self.get_datasource_plugin("datasource_wikipedia")
+        plugin = plugin_cls()
+        graph = plugin.load(start=query, depth=depth, max_links_per_page=max_links)
+        workspace.set_graph(graph)
+        workspace.set_datasource("wikipedia")
+
+    def get_datasource_plugin(self, plugin_name: str = "json"):
         for ep in entry_points(group="graphVisualization.datasource"):
             if ep.name == plugin_name:
                 return ep.load()
         raise RuntimeError(f"Plugin '{plugin_name}' not found in entry point group 'graph.datasource'")
-
-    def __generate_test_graph(self):
-        plugin_cls = self.get_datasource_plugin()
-        plugin = plugin_cls()
-
-        start_page = "Vojvodina"  # You can change this to any Wikipedia page title you want to start from
-        depth = 2
-        max_links_per_page = 20
-
-        # datasource json
-        graph = plugin.load(file_path="D:/GitHub/GraphVisualizationPlatform/tests/json_tests/big_attributes_graph.json")
-
-        # datasource wikipedia
-        # graph = plugin.load(start=start_page, depth=depth, max_links_per_page=max_links_per_page)
-
-        return graph
