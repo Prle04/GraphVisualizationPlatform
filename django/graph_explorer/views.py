@@ -4,6 +4,7 @@ from django.views.decorators.http import require_POST
 from graphVisualization.use_cases.plugin_recognition import PluginService
 from graphVisualization.use_cases.visualizer_view import VisualizerView
 from .apps import visualizer_group
+from importlib.metadata import entry_points
 
 
 def index(request):
@@ -20,7 +21,8 @@ def index(request):
             'title': 'Index',
             'visualizer_plugins': visualizer_plugins,
             'workspaces': workspaces,
-            'active_workspace': active_workspace
+            'active_workspace': active_workspace,
+            'datasources': get_available_datasources()
         }
     )
 
@@ -34,7 +36,6 @@ def visualizer_plugin(request, id):
     workspaces = workspace_manager.get_all_workspaces()
     active_workspace = workspace_manager.get_active_workspace()
 
-    # Sacuvaj odabrani plugin u workspace
     if active_workspace:
         active_workspace.set_selected_plugin(id)
 
@@ -48,7 +49,8 @@ def visualizer_plugin(request, id):
             'visualizer_plugins': visualizer_plugins,
             'graph_html': graph_html,
             'workspaces': workspaces,
-            'active_workspace': active_workspace
+            'active_workspace': active_workspace,
+            'datasources': get_available_datasources()
         }
     )
 
@@ -67,7 +69,6 @@ def set_workspace(request, id):
     
     workspace = workspace_manager.get_active_workspace()
     
-    # Ako workspace ima graph i selected_plugin, renderuj automatski
     if workspace and workspace.graph and workspace.selected_plugin:
         view = VisualizerView(plugin_service)
         graph_html = view.render(workspace.selected_plugin, workspace)
@@ -80,7 +81,8 @@ def set_workspace(request, id):
                 'visualizer_plugins': visualizer_plugins,
                 'graph_html': graph_html,
                 'workspaces': workspace_manager.get_all_workspaces(),
-                'active_workspace': workspace
+                'active_workspace': workspace,
+                'datasources': get_available_datasources()
             }
         )
     
@@ -114,7 +116,7 @@ def open_file(request):
             
             view = VisualizerView(plugin_service)
             view.load_json(tmp_path, workspace)
-            os.unlink(tmp_path)  # obrisi temp fajl nakon ucitavanja
+            os.unlink(tmp_path) 
         except Exception as e:
             print(f"Error loading file: {e}")
 
@@ -137,3 +139,8 @@ def search_wikipedia(request):
             print(f"Error loading wikipedia: {e}")
 
     return redirect('index')
+
+
+def get_available_datasources():
+    eps = entry_points(group="graphVisualization.datasource")
+    return [ep.name for ep in eps]

@@ -10,7 +10,6 @@ class VisualizerView(object):
         self.__plugin_service = plugin_service
 
     def render(self, plugin_id: str, workspace: Workspace) -> str:
-        # Koristi graph iz workspace-a ako postoji, inace prazan string
         graph_data = workspace.graph if workspace and workspace.graph else None
         
         if graph_data is None:
