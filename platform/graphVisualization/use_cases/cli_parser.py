@@ -28,6 +28,8 @@ class CLIParser:
                 return self._search(parts, graph)
             elif cmd == "filter":
                 return self._filter(parts, graph)
+            elif cmd == "show":
+                return self._show(parts, graph)
             elif cmd == "clear":
                 return self._clear(graph)
             elif cmd == "help":
@@ -37,9 +39,7 @@ class CLIParser:
         except Exception as e:
             return graph, f"Error: {str(e)}"
 
-    # -------------------------
-    # CREATE
-    # -------------------------
+   
     def _create(self, parts: list, graph: Graph) -> tuple[Graph, str]:
         if len(parts) < 2:
             return graph, "Error: Expected 'create node' or 'create edge'"
@@ -64,7 +64,6 @@ class CLIParser:
         return graph, f"Node '{node_id}' created with properties: {properties}"
 
     def _create_edge(self, parts: list, graph: Graph) -> tuple[Graph, str]:
-        # create edge --from=1 --to=2 --property Name=Siblings
         node_id, properties = self._parse_id_and_properties(parts[2:])
         from_id = self._parse_param(parts[2:], "--from")
         to_id = self._parse_param(parts[2:], "--to")
@@ -80,9 +79,7 @@ class CLIParser:
         graph.add_edge(from_id, to_id, weight)
         return graph, f"Edge from '{from_id}' to '{to_id}' created."
 
-    # -------------------------
-    # EDIT
-    # -------------------------
+  
     def _edit(self, parts: list, graph: Graph) -> tuple[Graph, str]:
         if len(parts) < 2:
             return graph, "Error: Expected 'edit node' or 'edit edge'"
@@ -117,9 +114,6 @@ class CLIParser:
 
         return graph, f"Error: Unknown target '{target}'."
 
-    # -------------------------
-    # DELETE
-    # -------------------------
     def _delete(self, parts: list, graph: Graph) -> tuple[Graph, str]:
         if len(parts) < 2:
             return graph, "Error: Expected 'delete node' or 'delete edge'"
@@ -133,7 +127,6 @@ class CLIParser:
             if node_id not in graph.nodes:
                 return graph, f"Error: Node '{node_id}' does not exist."
 
-            # Proveri da li ima grana
             has_edges = (
                 len(graph.outgoing.get(node_id, {})) > 0 or
                 len(graph.incoming.get(node_id, {})) > 0
@@ -156,9 +149,6 @@ class CLIParser:
 
         return graph, f"Error: Unknown target '{target}'."
 
-    # -------------------------
-    # SEARCH
-    # -------------------------
     def _search(self, parts: list, graph: Graph) -> tuple[Graph, str]:
         if len(parts) < 2:
             return graph, "Error: Expected 'search <query>'"
@@ -166,12 +156,13 @@ class CLIParser:
         result = graph.search(query)
         if not result.nodes:
             return graph, f"No nodes found matching '{query}'."
+        
+        for node in result.nodes.values():
+            node.data["highlight"] = True
+            
         node_ids = list(result.nodes.keys())
         return graph, f"Found {len(node_ids)} node(s): {', '.join(node_ids)}"
 
-    # -------------------------
-    # FILTER
-    # -------------------------
     def _filter(self, parts: list, graph: Graph) -> tuple[Graph, str]:
         if len(parts) < 2:
             return graph, "Error: Expected 'filter <attribute> <operator> <value>'"
@@ -181,17 +172,67 @@ class CLIParser:
             return graph, f"No nodes match filter '{query}'."
         node_ids = list(result.nodes.keys())
         return graph, f"Filter matched {len(node_ids)} node(s): {', '.join(node_ids)}"
+    
 
-    # -------------------------
-    # CLEAR
-    # -------------------------
+    def _show(self, parts: list, graph: Graph) -> tuple[Graph, str]:
+
+        if len(parts) < 2:
+            return graph, "Error: Expected 'show nodes', 'show edges', or 'show node <id>'"
+
+        target = parts[1].lower()
+
+        
+        if target == "nodes":
+
+            if not graph.nodes:
+                return graph, "No nodes in graph."
+
+            nodes = "\n".join(graph.nodes.keys())
+            return graph, f"Nodes:\n{nodes}"
+
+       
+        elif target == "edges":
+
+            edges = [
+                f"{src} -> {dst} (weight={weight})"
+                for src, targets in graph.outgoing.items()
+                for dst, weight in targets.items()
+            ]
+
+            if not edges:
+                return graph, "No edges in graph."
+
+            return graph, "Edges:\n" + "\n".join(edges)
+
+        
+        elif target == "node":
+
+            if len(parts) < 3:
+                return graph, "Error: Expected 'show node <id>'"
+
+            node_id = parts[2]
+
+            if node_id not in graph.nodes:
+                return graph, f"Error: Node '{node_id}' does not exist."
+
+            node = graph.nodes[node_id]
+
+            if not node.data:
+                return graph, f"Node '{node_id}' has no properties."
+
+            properties = "\n".join(
+                f"{k}: {v}" for k, v in node.data.items()
+            )
+
+            return graph, f"Node {node_id}\n{properties}"
+
+        return graph, f"Error: Unknown target '{target}'."
+  
     def _clear(self, graph: Graph) -> tuple[Graph, str]:
         new_graph = Graph(directed=graph.directed)
         return new_graph, "Graph cleared."
 
-    # -------------------------
-    # HELP
-    # -------------------------
+  
     def _help(self) -> str:
         return (
             "Available commands:\n"
@@ -203,13 +244,14 @@ class CLIParser:
             "  delete edge --from=<id> --to=<id>\n"
             "  search <query>\n"
             "  filter <attribute> <operator> <value>\n"
+            "  show nodes\n"
+            "  show edges\n"
+            "  show node <id>\n"
             "  clear\n"
             "  help"
         )
 
-    # -------------------------
-    # HELPERS
-    # -------------------------
+   
     def _parse_id_and_properties(self, parts: list) -> tuple:
         node_id = None
         properties = {}

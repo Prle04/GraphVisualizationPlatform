@@ -163,7 +163,6 @@ def cli_command(request):
     new_graph, output = parser.execute(command, workspace.graph)
     workspace.set_graph(new_graph)
 
-    print("CLI DEBUG:", workspace, workspace.graph, workspace.selected_plugin)
     graph_html = None  # None znaci ne diraj graph-area
     if workspace.selected_plugin and workspace.graph:
         view = VisualizerView(plugin_service)
@@ -171,7 +170,6 @@ def cli_command(request):
 
     response = {'output': output}
 
-    print("CLI RESPONSE:", response)
 
     response['reload'] = True
     return JsonResponse(response)

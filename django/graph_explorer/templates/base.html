@@ -180,6 +180,10 @@
         const cliSubmit = document.getElementById("cliSubmit");
         const consoleContent = document.getElementById("consoleContent");
 
+        let commandHistory = [];
+        let historyIndex = -1;
+
+
         const savedHistory = sessionStorage.getItem("cli_history");
         if (savedHistory) {
             consoleContent.innerHTML = savedHistory;
@@ -210,6 +214,9 @@
             const command = cliInput.value.trim();
             if (!command) return;
 
+            commandHistory.push(command);
+            historyIndex = commandHistory.length;
+
             fetch("{% url 'cli_command' %}", {
                 method: "POST",
                 headers: {
@@ -238,7 +245,33 @@
 
         if (cliInput) {
             cliInput.addEventListener("keydown", (e) => {
-                if (e.key === "Enter") submitCommand();
+
+                if (e.key === "Enter") {
+                    submitCommand();
+                }
+
+                if (e.key === "ArrowUp") {
+
+                    if (historyIndex > 0) {
+                        historyIndex--;
+                        cliInput.value = commandHistory[historyIndex];
+                    }
+
+                    e.preventDefault();
+                }
+
+                if (e.key === "ArrowDown") {
+
+                    if (historyIndex < commandHistory.length - 1) {
+                        historyIndex++;
+                        cliInput.value = commandHistory[historyIndex];
+                    } else {
+                        cliInput.value = "";
+                    }
+
+                    e.preventDefault();
+                }
+
             });
         }
     </script>
