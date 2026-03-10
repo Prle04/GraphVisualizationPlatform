@@ -1,0 +1,204 @@
+<div id="d3-graph-container" style="width:100%;height:100%;position:relative;">
+  <svg id="d3-svg" style="width:100%;height:100%;"></svg>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+window.addEventListener("load", function() {
+  const nodes = {{ nodes | tojson }};
+  const links = {{ links | tojson }};
+  const directed = {{ directed | tojson }};
+
+  const container = document.getElementById("d3-graph-container");
+  const svg = d3.select("#d3-svg");
+  const width = container.clientWidth || 800;
+  const height = container.clientHeight || 600;
+
+  svg.attr("width", "100%").attr("height", "100%");
+
+  const g = svg.append("g");
+
+  svg.call(
+    d3.zoom()
+      .scaleExtent([0.2, 5])
+      .on("zoom", (event) => g.attr("transform", event.transform))
+  );
+
+  if (directed) {
+    svg.append("defs").append("marker")
+      .attr("id", "arrowhead")
+      .attr("viewBox", "0 -5 10 10")
+      .attr("refX", 22)
+      .attr("refY", 0)
+      .attr("markerWidth", 6)
+      .attr("markerHeight", 6)
+      .attr("orient", "auto")
+      .append("path")
+      .attr("d", "M0,-5L10,0L0,5")
+      .attr("fill", "#aaa");
+  }
+
+  const tooltip = d3.select("body").append("div")
+    .style("position", "absolute")
+    .style("background", "#222")
+    .style("color", "#fff")
+    .style("padding", "6px 10px")
+    .style("border-radius", "4px")
+    .style("font-size", "12px")
+    .style("pointer-events", "none")
+    .style("opacity", 0);
+
+  const simulation = d3.forceSimulation(nodes)
+    .force("link", d3.forceLink(links).id(d => d.id).distance(180))
+    .force("charge", d3.forceManyBody().strength(-700))
+    .force("center", d3.forceCenter(width / 2, height / 2));
+
+  const link = g.append("g")
+    .selectAll("line")
+    .data(links)
+    .join("line")
+    .attr("stroke", "#aaa")
+    .attr("stroke-width", d => Math.sqrt(d.weight || 1))
+    .attr("marker-end", directed ? "url(#arrowhead)" : null);
+
+  function internalKeys() {
+    return ["x", "y", "vx", "vy", "fx", "fy", "index"];
+  }
+
+  function getTitle(d) {
+    return d.name ?? d.title ?? d.label ?? d.id;
+  }
+
+  function getAttributes(d) {
+    return Object.entries(d).filter(([k]) =>
+      !internalKeys().includes(k) &&
+      !["id", "name", "title", "label"].includes(k)
+    );
+  }
+
+  const boxWidth = 220;
+  const headerHeight = 28;
+  const paddingX = 10;
+  const paddingY = 8;
+  const lineH = 16;
+
+  function getBoxHeight(d) {
+    const attrs = getAttributes(d);
+    const bodyHeight = Math.max(1, attrs.length) * lineH + paddingY * 2;
+    return headerHeight + bodyHeight;
+  }
+
+  const node = g.append("g")
+    .selectAll("g.node")
+    .data(nodes)
+    .join("g")
+    .attr("class", "node")
+    .call(
+      d3.drag()
+        .on("start", (event, d) => {
+          if (!event.active) simulation.alphaTarget(0.3).restart();
+          d.fx = d.x;
+          d.fy = d.y;
+        })
+        .on("drag", (event, d) => {
+          d.fx = event.x;
+          d.fy = event.y;
+        })
+        .on("end", (event, d) => {
+          if (!event.active) simulation.alphaTarget(0);
+          d.fx = null;
+          d.fy = null;
+        })
+    );
+
+  node.append("rect")
+    .attr("rx", 8)
+    .attr("ry", 8)
+    .attr("width", boxWidth)
+    .attr("height", d => getBoxHeight(d))
+    .attr("fill", "#111827")
+    .attr("stroke", "#9ca3af")
+    .attr("stroke-width", 1.2);
+
+  node.append("rect")
+    .attr("rx", 8)
+    .attr("ry", 8)
+    .attr("width", boxWidth)
+    .attr("height", headerHeight)
+    .attr("fill", "#374151");
+
+  node.append("line")
+    .attr("x1", 0)
+    .attr("y1", headerHeight)
+    .attr("x2", boxWidth)
+    .attr("y2", headerHeight)
+    .attr("stroke", "#9ca3af")
+    .attr("stroke-width", 1);
+
+  node.append("text")
+    .attr("x", paddingX)
+    .attr("y", 18)
+    .attr("font-size", 13)
+    .attr("font-weight", "bold")
+    .attr("fill", "#f9fafb")
+    .text(d => getTitle(d));
+
+  node.each(function(d) {
+    const group = d3.select(this);
+    const attrs = getAttributes(d);
+
+    const text = group.append("text")
+      .attr("x", paddingX)
+      .attr("y", headerHeight + paddingY + 10)
+      .attr("font-size", 12)
+      .attr("fill", "#e5e7eb");
+
+    if (attrs.length === 0) {
+      text.append("tspan")
+        .attr("x", paddingX)
+        .attr("dy", 0)
+        .text("(nema atributa)");
+    } else {
+      attrs.forEach(([k, v], i) => {
+        const value = String(v).length > 28 ? String(v).slice(0, 28) + "..." : v;
+        text.append("tspan")
+          .attr("x", paddingX)
+          .attr("dy", i === 0 ? 0 : lineH)
+          .text(`${k}: ${value}`);
+      });
+    }
+  });
+
+  node.on("mouseover", (event, d) => {
+      const attrs = Object.entries(d)
+        .filter(([k]) => !internalKeys().includes(k))
+        .map(([k, v]) => `<b>${k}</b>: ${v}`)
+        .join("<br>");
+
+      tooltip.html(attrs).style("opacity", 1);
+      d3.select(event.currentTarget).selectAll("rect")
+        .attr("stroke", "#fbbf24")
+        .attr("stroke-width", 2);
+    })
+    .on("mousemove", (event) => {
+      tooltip.style("left", (event.pageX + 12) + "px")
+             .style("top", (event.pageY - 10) + "px");
+    })
+    .on("mouseout", (event) => {
+      tooltip.style("opacity", 0);
+      d3.select(event.currentTarget).selectAll("rect")
+        .attr("stroke", "#9ca3af")
+        .attr("stroke-width", 1.2);
+    });
+
+  simulation.on("tick", () => {
+    link
+      .attr("x1", d => d.source.x + boxWidth / 2)
+      .attr("y1", d => d.source.y + getBoxHeight(d.source) / 2)
+      .attr("x2", d => d.target.x + boxWidth / 2)
+      .attr("y2", d => d.target.y + getBoxHeight(d.target) / 2);
+
+    node.attr("transform", d => `translate(${d.x},${d.y})`);
+  });
+});
+</script>
