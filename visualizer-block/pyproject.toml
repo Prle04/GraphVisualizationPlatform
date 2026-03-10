@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=42", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "graph-visualizer-block"
+version = "0.1"
+description = "Component for block visualization of graph."
+dependencies = [
+    "graph-api==0.1",
+    "jinja2==3.1.6"
+]
+
+[project.entry-points."graphVisualization.visualizer"]
+block = "graphVisualization.block.visualizer:BlockVisualizer"
+
+[tool.setuptools.packages.find]
+where = ["."]
+
+[tool.setuptools]
+include-package-data = true
