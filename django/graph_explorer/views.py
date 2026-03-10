@@ -163,10 +163,17 @@ def cli_command(request):
     new_graph, output = parser.execute(command, workspace.graph)
     workspace.set_graph(new_graph)
 
+
+    if output == "__CLEAR_CONSOLE__":
+        return JsonResponse({"clear_console": True})
+
     graph_html = None  # None znaci ne diraj graph-area
     if workspace.selected_plugin and workspace.graph:
         view = VisualizerView(plugin_service)
         graph_html = view.render(workspace.selected_plugin, workspace)
+
+
+    
 
     response = {'output': output}
 

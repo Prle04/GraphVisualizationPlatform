@@ -31,7 +31,7 @@ class CLIParser:
             elif cmd == "show":
                 return self._show(parts, graph)
             elif cmd == "clear":
-                return self._clear(graph)
+                return self._clear(parts,graph)
             elif cmd == "help":
                 return graph, self._help()
             else:
@@ -228,10 +228,21 @@ class CLIParser:
 
         return graph, f"Error: Unknown target '{target}'."
   
-    def _clear(self, graph: Graph) -> tuple[Graph, str]:
-        new_graph = Graph(directed=graph.directed)
-        return new_graph, "Graph cleared."
+    def _clear(self, parts: list, graph: Graph) -> tuple[Graph, str]:
 
+        if len(parts) < 2:
+            return graph, "Error: Expected 'clear graph' or 'clear console'"
+
+        target = parts[1].lower()
+
+        if target == "console":
+            return graph, "__CLEAR_CONSOLE__"
+
+        if target == "graph":
+            new_graph = Graph(directed=graph.directed)
+            return new_graph, "Graph cleared."
+
+        return graph, f"Error: Unknown target '{target}'."
   
     def _help(self) -> str:
         return (
@@ -247,7 +258,8 @@ class CLIParser:
             "  show nodes\n"
             "  show edges\n"
             "  show node <id>\n"
-            "  clear\n"
+            "  clear graph\n"
+            "  clear console\n"
             "  help"
         )
 

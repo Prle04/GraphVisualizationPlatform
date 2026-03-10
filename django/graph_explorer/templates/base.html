@@ -227,6 +227,15 @@
             })
                 .then(res => res.json())
                 .then(data => {
+
+                    if (data.clear_console) {
+
+                        consoleContent.innerHTML = "";
+                        sessionStorage.removeItem("cli_history");
+                        cliInput.value = "";
+                        return;
+                    }
+
                     appendOutput(command, data.output);
 
                     if (data.reload) {
