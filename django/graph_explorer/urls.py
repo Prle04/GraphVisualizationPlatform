@@ -9,4 +9,5 @@ urlpatterns = [
     path('visualizer/<str:id>', views.visualizer_plugin, name="visualizer_plugin"),
     path('open-file/', views.open_file, name="open_file"),
     path('search-wikipedia/', views.search_wikipedia, name="search_wikipedia"),
+    path('cli/', views.cli_command, name="cli_command"),
 ]

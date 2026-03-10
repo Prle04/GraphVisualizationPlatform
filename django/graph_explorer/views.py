@@ -5,7 +5,8 @@ from graphVisualization.use_cases.plugin_recognition import PluginService
 from graphVisualization.use_cases.visualizer_view import VisualizerView
 from .apps import visualizer_group
 from importlib.metadata import entry_points
-
+from graphVisualization.use_cases.cli_parser import CLIParser
+from django.http import JsonResponse
 
 def index(request):
     app_config = apps.get_app_config('graph_explorer')
@@ -144,3 +145,38 @@ def search_wikipedia(request):
 def get_available_datasources():
     eps = entry_points(group="graphVisualization.datasource")
     return [ep.name for ep in eps]
+
+
+@require_POST
+def cli_command(request):
+    app_config = apps.get_app_config('graph_explorer')
+    workspace_manager = app_config.workspace_manager
+    plugin_service = app_config.plugin_service
+    workspace = workspace_manager.get_active_workspace()
+
+    command = request.POST.get('command', '').strip()
+
+    if not command or not workspace:
+        return JsonResponse({'output': 'Error: No command or workspace.'})
+
+    parser = CLIParser()
+    new_graph, output = parser.execute(command, workspace.graph)
+    workspace.set_graph(new_graph)
+
+
+    if output == "__CLEAR_CONSOLE__":
+        return JsonResponse({"clear_console": True})
+
+    graph_html = None  # None znaci ne diraj graph-area
+    if workspace.selected_plugin and workspace.graph:
+        view = VisualizerView(plugin_service)
+        graph_html = view.render(workspace.selected_plugin, workspace)
+
+
+    
+
+    response = {'output': output}
+
+
+    response['reload'] = True
+    return JsonResponse(response)
