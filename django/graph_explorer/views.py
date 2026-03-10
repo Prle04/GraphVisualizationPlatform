@@ -40,10 +40,14 @@ def visualizer_plugin(request, id):
         active_workspace.set_graph(graph)
     active_workspace.set_visualizer(id)
     graph_html = view.render(id, graph)
+    bird_html = view.render(id, graph, svg_id="bird-svg")
+    script = view.get_platform_scripts()
     return render(request, 'index.html', {
         'title': 'Index',
         'visualizer_plugins': visualizer_plugins,
         'graph_html': graph_html,
+        'bird_html': bird_html,
+        'platform_scripts': script,
         'workspaces': workspaces,
         'active_workspace': active_workspace
     })

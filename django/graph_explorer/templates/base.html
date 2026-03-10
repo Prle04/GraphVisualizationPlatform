@@ -97,7 +97,7 @@
                 </div>
 
                 <div class="bird-view bordered-box">
-                    <h4>Bird View</h4>
+                    {{ bird_html | safe }}
                 </div>
 
             </div>
@@ -168,6 +168,8 @@
         }
 
     </script>
+
+    {{ platform_scripts | safe }}
 
 </body>
 

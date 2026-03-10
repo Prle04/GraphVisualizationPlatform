@@ -19,5 +19,5 @@ class DataSourcePlugin(Plugin):
 
 class VisualizationPlugin(Plugin):
     @abstractmethod
-    def visualize(self, graph: Graph) -> str:
+    def visualize(self, graph: Graph, svg_id: str = "d3_svg") -> str:
         pass
