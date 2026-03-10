@@ -41,6 +41,8 @@ def visualizer_plugin(request, id):
         active_workspace.set_selected_plugin(id)
 
     graph_html = view.render(id, active_workspace)
+    bird_html = view.render(id, graph, svg_id="bird-svg")
+    script = view.get_platform_scripts()
 
     return render(
         request,
@@ -49,6 +51,8 @@ def visualizer_plugin(request, id):
             'title': 'Index',
             'visualizer_plugins': visualizer_plugins,
             'graph_html': graph_html,
+            'bird_html': bird_html,
+            'platform_scripts': script,
             'workspaces': workspaces,
             'active_workspace': active_workspace,
             'datasources': get_available_datasources()

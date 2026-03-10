@@ -1,5 +1,7 @@
 from graphVisualization.api.model import Graph, Node
 from graphVisualization.api.services.plugin import VisualizationPlugin
+from django.templatetags.static import static
+
 from .const import VISUALIZER_GROUP, DATASOURCE_GROUP
 from .plugin_recognition import PluginService
 from .workspace import Workspace
@@ -9,7 +11,7 @@ class VisualizerView(object):
     def __init__(self, plugin_service: PluginService):
         self.__plugin_service = plugin_service
 
-    def render(self, plugin_id: str, workspace: Workspace) -> str:
+    def render(self, plugin_id: str, workspace: Workspace, svg_id: str = "d3-svg") -> str:
         graph_data = workspace.graph if workspace and workspace.graph else None
         
         if graph_data is None:
@@ -19,7 +21,7 @@ class VisualizerView(object):
         plugins = self.__plugin_service.plugins[VISUALIZER_GROUP]
         for p in plugins:
             if p.identifier() == plugin_id:
-                graph_html = p.visualize(graph_data)
+                graph_html = p.visualize(graph_data, svg_id)
         return graph_html
 
     def load_json(self, file_path: str, workspace: Workspace) -> None:
@@ -41,3 +43,20 @@ class VisualizerView(object):
             if ep.name == plugin_name:
                 return ep.load()
         raise RuntimeError(f"Plugin '{plugin_name}' not found in entry point group 'graph.datasource'")
+        
+    def get_platform_scripts(self) -> str:
+        observer_url = static('observer.js')
+        platform_url = static('main.js')
+        tooltip_html = '''
+          <div id="platform-tooltip" style="
+              position:absolute; background:#1a1a2e; color:#e0e0e0;
+              border:1px solid #4f8ef7; padding:6px 10px; border-radius:4px;
+              font-size:12px; font-family:monospace; pointer-events:none;
+              opacity:0; transition:opacity 0.15s; z-index:1000;">
+          </div>
+        '''
+        return f'''
+            {tooltip_html}
+            <script src="{observer_url}"></script>
+            <script src="{platform_url}"></script>
+        '''

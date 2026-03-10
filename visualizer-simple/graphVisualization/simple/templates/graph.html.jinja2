@@ -1,27 +1,27 @@
-<div id="d3-graph-container" style="width:100%;height:100%;position:relative;">
-  <svg id="d3-svg" style="width:100%;height:100%;"></svg>
+<div id="{{ svg_id | default('d3-svg') }}-container"
+     data-graph='{{ {"nodes": nodes, "links": links, "directed": directed} | tojson }}'
+     style="width:100%;height:100%;position:relative;">
+  <svg id="{{ svg_id | default('d3-svg') }}" style="width:100%;height:100%;"></svg>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script>
-window.addEventListener("load", function() {
+(function () {
+  const svgId = "{{ svg_id | default('d3-svg') }}";
+  const container = document.getElementById(svgId + "-container");
   const nodes = {{ nodes | tojson }};
   const links = {{ links | tojson }};
   const directed = {{ directed | tojson }};
 
-  const container = document.getElementById("d3-graph-container");
-  const svg = d3.select("#d3-svg");
   const width = container.clientWidth || 800;
   const height = container.clientHeight || 600;
 
-  svg.attr("width", "100%")
-      .attr("height", "100%");
-
+  const svg = d3.select("#" + svgId);
   const g = svg.append("g");
 
   if (directed) {
     svg.append("defs").append("marker")
-      .attr("id", "arrowhead")
+      .attr("id", svgId + "-arrowhead")
       .attr("viewBox", "0 -5 10 10")
       .attr("refX", 60)
       .attr("refY", 0)
@@ -47,64 +47,48 @@ window.addEventListener("load", function() {
     .data(links)
     .join("line")
     .attr("stroke", "#aaa")
-    .attr("stroke-width", d => Math.sqrt(d.weight || 1))
-    .attr("marker-end", directed ? "url(#arrowhead)" : null);
+    .attr("stroke-width", 1)
+    .attr("marker-end", directed ? "url(#" + svgId + "-arrowhead)" : null);
 
   const nodeGroup = g.append("g")
     .selectAll("g")
     .data(nodes)
     .join("g")
+    .attr("class", "node-group");
 
-  const node = nodeGroup.append("circle")
+  nodeGroup.append("circle")
     .attr("r", 30)
     .attr("fill", "#4f8ef7");
 
-  function shorten(text, maxLength = 8) {
-     return text.length > maxLength ? text.slice(0, maxLength) + "..." : text;
-    }
-
   nodeGroup.append("text")
-    .text(d => shorten(d.id))
+    .text(d => d.id.length > 8 ? d.id.slice(0, 8) + "..." : d.id)
     .attr("font-size", 11)
     .attr("fill", "#eee")
     .attr("text-anchor", "middle")
-    .attr("dy", 4);
+    .attr("dy", 4)
+    .style("pointer-events", "none");
 
-  const tooltip = d3.select("body").append("div")
-    .style("position", "absolute")
-    .style("background", "#222")
-    .style("color", "#fff")
-    .style("padding", "6px 10px")
-    .style("border-radius", "4px")
-    .style("font-size", "12px")
-    .style("pointer-events", "none")
-    .style("opacity", 0);
+  for (let i = 0; i < 1000; ++i) simulation.tick();
 
-  node.on("mouseover", (event, d) => {
-      const entries = Object.entries(d)
-        .filter(([k]) =>
-          !["x", "y", "vx", "vy", "fx", "fy", "index"].includes(k)
-        )
-        .map(([k, v]) => `<b>${k}</b>: ${v}`)
-        .join("<br>");
-      tooltip.html(entries).style("opacity", 1);
-    })
-    .on("mousemove", (event) => {
-      tooltip.style("left", (event.pageX + 12) + "px").style("top", (event.pageY - 10) + "px");
-    })
-    .on("mouseout", () => tooltip.style("opacity", 0));
+  link
+    .attr("x1", d => d.source.x).attr("y1", d => d.source.y)
+    .attr("x2", d => d.target.x).attr("y2", d => d.target.y);
+  nodeGroup.attr("transform", d => `translate(${d.x},${d.y})`);
 
   simulation.on("tick", () => {
     link
-      .attr("x1", d => d.source.x)
-      .attr("y1", d => d.source.y)
-      .attr("x2", d => d.target.x)
-      .attr("y2", d => d.target.y);
+      .attr("x1", d => d.source.x).attr("y1", d => d.source.y)
+      .attr("x2", d => d.target.x).attr("y2", d => d.target.y);
     nodeGroup.attr("transform", d => `translate(${d.x},${d.y})`);
   });
 
-  for (let i = 0; i < 1000; ++i) {
-    simulation.tick();
-  }
-});
+  window.__graphData = window.__graphData || {};
+  window.__graphData[svgId] = { nodes, links, directed, width, height, simulation };
+
+  window.addEventListener("load", function () {
+    window.dispatchEvent(new CustomEvent("graph-ready", {
+      detail: { svgId, nodes, links, directed, width, height, simulation }
+    }));
+  });
+})();
 </script>

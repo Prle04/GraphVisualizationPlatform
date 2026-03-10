@@ -18,7 +18,7 @@ class SimpleGraphVisualizer(VisualizationPlugin):
     def identifier(self) -> str:
         return "visualizer_simple"
 
-    def visualize(self, graph: Graph) -> str:
+    def visualize(self, graph: Graph, svg_id: str = "d3-svg") -> str:
         nodes = [
             {"id": nid, **serialize_node_data(node.data)}
             for nid, node in graph.nodes.items()
@@ -37,4 +37,5 @@ class SimpleGraphVisualizer(VisualizationPlugin):
             nodes=nodes,
             links=links,
             directed=graph.directed,
+            svg_id=svg_id,
         )
