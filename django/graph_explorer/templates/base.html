@@ -62,10 +62,32 @@
 
                     {% if 'datasource_wikipedia' in datasources %}
                     <label>Search:</label>
-                    <form method="post" action="{% url 'search_wikipedia' %}" style="display:inline;">
+                    <form method="post" action="{% url 'search_wikipedia' %}" style="display:inline;" id="wikiForm">
                         {% csrf_token %}
+
                         <input type="text" name="query" placeholder="Wikipedia page...">
-                        <button type="submit">Search</button>
+
+                        Depth:
+                        <select name="depth">
+                            <option value="1">1</option>
+                            <option value="2" selected>2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                        </select>
+
+                        Links/page:
+                        <select name="max_links">
+                            <option value="10">10</option>
+                            <option value="20" selected>20</option>
+                            <option value="30">30</option>
+                            <option value="40">40</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+
+                        <button type="submit" id="wikiSearchBtn">Search</button>
+                        <span id="wikiLoading" style="display:none; margin-left:10px;">Loading...</span>
                     </form>
                     {% endif %}
 
@@ -174,115 +196,8 @@
     </div>
 
     <script>
-        const toggleBtn = document.getElementById("toggleConsole");
-        const consoleBox = document.getElementById("console");
-        const cliInput = document.getElementById("cliInput");
-        const cliSubmit = document.getElementById("cliSubmit");
-        const consoleContent = document.getElementById("consoleContent");
-
-        let commandHistory = [];
-        let historyIndex = -1;
-
-
-        const savedHistory = sessionStorage.getItem("cli_history");
-        if (savedHistory) {
-            consoleContent.innerHTML = savedHistory;
-        }
-
-        if (toggleBtn) {
-            toggleBtn.addEventListener("click", () => {
-                consoleBox.classList.toggle("collapsed");
-                toggleBtn.textContent = consoleBox.classList.contains("collapsed") ? "▲" : "▼";
-            });
-        }
-
-        function appendOutput(command, output) {
-            const html = `<span class="prompt-echo">$ ${command}</span><br><span class="prompt-output">${output.replace(/\n/g, '<br>')}</span><br>`;
-
-            const line = document.createElement("div");
-            line.innerHTML = html;
-
-            consoleContent.appendChild(line);
-            consoleContent.scrollTop = consoleContent.scrollHeight;
-
-            // sacuvaj CLI istoriju
-            const history = sessionStorage.getItem("cli_history") || "";
-            sessionStorage.setItem("cli_history", history + html);
-        }
-
-        function submitCommand() {
-            const command = cliInput.value.trim();
-            if (!command) return;
-
-            commandHistory.push(command);
-            historyIndex = commandHistory.length;
-
-            fetch("{% url 'cli_command' %}", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded",
-                    "X-CSRFToken": "{{ csrf_token }}"
-                },
-                body: `command=${encodeURIComponent(command)}`
-            })
-                .then(res => res.json())
-                .then(data => {
-
-                    if (data.clear_console) {
-
-                        consoleContent.innerHTML = "";
-                        sessionStorage.removeItem("cli_history");
-                        cliInput.value = "";
-                        return;
-                    }
-
-                    appendOutput(command, data.output);
-
-                    if (data.reload) {
-                        location.reload();
-                        return;
-                    }
-
-                    cliInput.value = "";
-                })
-                .catch(err => appendOutput(command, "Error: " + err));
-        }
-
-        if (cliSubmit) {
-            cliSubmit.addEventListener("click", submitCommand);
-        }
-
-        if (cliInput) {
-            cliInput.addEventListener("keydown", (e) => {
-
-                if (e.key === "Enter") {
-                    submitCommand();
-                }
-
-                if (e.key === "ArrowUp") {
-
-                    if (historyIndex > 0) {
-                        historyIndex--;
-                        cliInput.value = commandHistory[historyIndex];
-                    }
-
-                    e.preventDefault();
-                }
-
-                if (e.key === "ArrowDown") {
-
-                    if (historyIndex < commandHistory.length - 1) {
-                        historyIndex++;
-                        cliInput.value = commandHistory[historyIndex];
-                    } else {
-                        cliInput.value = "";
-                    }
-
-                    e.preventDefault();
-                }
-
-            });
-        }
+        window.CLI_URL = "{% url 'cli_command' %}";
+        window.CSRF_TOKEN = "{{ csrf_token }}";
     </script>
 
     {{ platform_scripts | safe }}

@@ -133,22 +133,28 @@ def open_file(request):
 
 @require_POST
 def search_wikipedia(request):
+
     app_config = apps.get_app_config('graph_explorer')
     workspace_manager = app_config.workspace_manager
     plugin_service = app_config.plugin_service
+
     workspace = workspace_manager.get_active_workspace()
+
     query = request.POST.get('query', '').strip()
+    depth = int(request.POST.get('depth', 2))
+    max_links = int(request.POST.get('max_links', 20))
 
     if query and workspace:
         workspace.set_search(query)
+
         try:
             view = VisualizerView(plugin_service)
-            view.load_wikipedia(query, workspace)
+            view.load_wikipedia(query, workspace, depth=depth, max_links=max_links)
+
         except Exception as e:
             print(f"Error loading wikipedia: {e}")
 
     return redirect('index')
-
 
 def get_available_datasources():
     eps = entry_points(group="graphVisualization.datasource")
@@ -171,20 +177,27 @@ def cli_command(request):
     new_graph, output = parser.execute(command, workspace.graph)
     workspace.set_graph(new_graph)
 
+    if command.startswith("clear graph"):
+        workspace.set_filename(None)
+        workspace.set_search(None)
+
 
     if output == "__CLEAR_CONSOLE__":
         return JsonResponse({"clear_console": True})
 
-    graph_html = None  # None znaci ne diraj graph-area
-    if workspace.selected_plugin and workspace.graph:
-        view = VisualizerView(plugin_service)
-        graph_html = view.render(workspace.selected_plugin, workspace)
+    #graph_html = None  # None znaci ne diraj graph-area
+    #if workspace.selected_plugin and workspace.graph:
+    #    view = VisualizerView(plugin_service)
+    #    graph_html = view.render(workspace.selected_plugin, workspace)
 
 
     
 
-    response = {'output': output}
+    reload_needed = command.startswith(("create", "edit", "delete", "clear graph"))
 
+    response = {
+        'output': output,
+        'reload': reload_needed
+    }
 
-    response['reload'] = True
     return JsonResponse(response)
