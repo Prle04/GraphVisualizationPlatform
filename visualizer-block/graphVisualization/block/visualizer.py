@@ -11,7 +11,7 @@ class BlockVisualizer(VisualizationPlugin):
     def name(self) -> str:
         return "Block visualizer"
 
-    def visualize(self, graph: Graph) -> str:
+    def visualize(self, graph: Graph, svg_id: str = "d3-svg") -> str:
 
         nodes = [
             {"id": nid, **node.data}
@@ -31,5 +31,6 @@ class BlockVisualizer(VisualizationPlugin):
         return template.render(
             nodes=nodes,
             links=links,
-            directed=graph.directed
+            directed=graph.directed,
+            svg_id=svg_id,
         )
