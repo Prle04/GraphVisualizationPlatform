@@ -41,7 +41,7 @@ def visualizer_plugin(request, id):
         active_workspace.set_selected_plugin(id)
 
     graph_html = view.render(id, active_workspace)
-    # bird_html = view.render(id, active_workspace, svg_id="bird-svg")
+    bird_html = view.render(id, active_workspace, svg_id="bird-svg")
     script = view.get_platform_scripts()
 
     return render(
@@ -51,7 +51,7 @@ def visualizer_plugin(request, id):
             'title': 'Index',
             'visualizer_plugins': visualizer_plugins,
             'graph_html': graph_html,
-            # 'bird_html': bird_html,
+            'bird_html': bird_html,
             'platform_scripts': script,
             'workspaces': workspaces,
             'active_workspace': active_workspace,
@@ -77,7 +77,7 @@ def set_workspace(request, id):
     if workspace and workspace.graph and workspace.selected_plugin:
         view = VisualizerView(plugin_service)
         graph_html = view.render(workspace.selected_plugin, workspace)
-        # bird_html = view.render(workspace.selected_plugin, workspace, svg_id="bird-svg")
+        bird_html = view.render(workspace.selected_plugin, workspace, svg_id="bird-svg")
         script = view.get_platform_scripts()
         visualizer_plugins = plugin_service.plugins[visualizer_group]
         return render(
@@ -87,7 +87,7 @@ def set_workspace(request, id):
                 'title': 'Index',
                 'visualizer_plugins': visualizer_plugins,
                 'graph_html': graph_html,
-                # 'bird_html': bird_html,
+                'bird_html': bird_html,
                 'platform_scripts': script,
                 'workspaces': workspace_manager.get_all_workspaces(),
                 'active_workspace': workspace,
