@@ -1,16 +1,19 @@
-<div id="d3-graph-container" style="width:100%;height:100%;position:relative;">
-  <svg id="d3-svg" style="width:100%;height:100%;"></svg>
+<div id="{{ svg_id | default('d3-svg') }}-container"
+     data-graph='{{ {"nodes": nodes, "links": links, "directed": directed} | tojson }}'
+     style="width:100%;height:100%;position:relative;">
+  <svg id="{{ svg_id | default('d3-svg') }}" style="width:100%;height:100%;"></svg>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script>
-window.addEventListener("load", function() {
+(function() {
   const nodes = {{ nodes | tojson }};
   const links = {{ links | tojson }};
   const directed = {{ directed | tojson }};
 
-  const container = document.getElementById("d3-graph-container");
-  const svg = d3.select("#d3-svg");
+  const svgId = "{{ svg_id | default('d3-svg') }}";
+  const container = document.getElementById(svgId + "-container");
+  const svg = d3.select("#" + svgId);
   const width = container.clientWidth || 800;
   const height = container.clientHeight || 600;
 
@@ -18,15 +21,9 @@ window.addEventListener("load", function() {
 
   const g = svg.append("g");
 
-  svg.call(
-    d3.zoom()
-      .scaleExtent([0.2, 5])
-      .on("zoom", (event) => g.attr("transform", event.transform))
-  );
-
   if (directed) {
     svg.append("defs").append("marker")
-      .attr("id", "arrowhead")
+      .attr("id", svgId + "-arrowhead")
       .attr("viewBox", "0 -5 10 10")
       .attr("refX", 22)
       .attr("refY", 0)
@@ -49,8 +46,12 @@ window.addEventListener("load", function() {
     .style("opacity", 0);
 
   const simulation = d3.forceSimulation(nodes)
-    .force("link", d3.forceLink(links).id(d => d.id).distance(180))
+    .alpha(1)
+    .alphaDecay(0.003)
+    .velocityDecay(0.1)
+    .force("link", d3.forceLink(links).id(d => d.id).distance(120))
     .force("charge", d3.forceManyBody().strength(-700))
+    .force("collision", d3.forceCollide().radius(100).strength(0.9))
     .force("center", d3.forceCenter(width / 2, height / 2));
 
   const link = g.append("g")
@@ -59,7 +60,7 @@ window.addEventListener("load", function() {
     .join("line")
     .attr("stroke", "#aaa")
     .attr("stroke-width", d => Math.sqrt(d.weight || 1))
-    .attr("marker-end", directed ? "url(#arrowhead)" : null);
+    .attr("marker-end", directed ? "url(#" + svgId + "-arrowhead)" : null);
 
   function internalKeys() {
     return ["x", "y", "vx", "vy", "fx", "fy", "index"];
@@ -89,27 +90,10 @@ window.addEventListener("load", function() {
   }
 
   const node = g.append("g")
-    .selectAll("g.node")
+    .selectAll("g.node-group")
     .data(nodes)
     .join("g")
-    .attr("class", "node")
-    .call(
-      d3.drag()
-        .on("start", (event, d) => {
-          if (!event.active) simulation.alphaTarget(0.3).restart();
-          d.fx = d.x;
-          d.fy = d.y;
-        })
-        .on("drag", (event, d) => {
-          d.fx = event.x;
-          d.fy = event.y;
-        })
-        .on("end", (event, d) => {
-          if (!event.active) simulation.alphaTarget(0);
-          d.fx = null;
-          d.fy = null;
-        })
-    );
+    .attr("class", "node-group")
 
   node.append("rect")
     .attr("rx", 8)
@@ -200,5 +184,16 @@ window.addEventListener("load", function() {
 
     node.attr("transform", d => `translate(${d.x},${d.y})`);
   });
-});
+
+  for (let i = 0; i < 1000; ++i) simulation.tick();
+
+  window.__graphData = window.__graphData || {};
+  window.__graphData[svgId] = { nodes, links, directed, width, height, simulation };
+
+  window.addEventListener("load", function () {
+    window.dispatchEvent(new CustomEvent("graph-ready", {
+      detail: { svgId, nodes, links, directed, width, height, simulation }
+    }));
+  });
+})();
 </script>
