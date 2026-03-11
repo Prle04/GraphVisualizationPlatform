@@ -154,7 +154,8 @@ body {
     min-height: 35px;
 }
 
-.console.collapsed .console-content {
+.console.collapsed .console-content,
+.console.collapsed .console-input {
     display: none;
 }
 
