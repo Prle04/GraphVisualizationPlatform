@@ -1,12 +1,16 @@
 from django.shortcuts import render, redirect
 from django.apps import apps
 from django.views.decorators.http import require_POST
+from django.http import JsonResponse
+from importlib.metadata import entry_points
+
 from graphVisualization.use_cases.plugin_recognition import PluginService
 from graphVisualization.use_cases.visualizer_view import VisualizerView
-from .apps import visualizer_group
-from importlib.metadata import entry_points
 from graphVisualization.use_cases.cli_parser import CLIParser
-from django.http import JsonResponse
+
+from .apps import visualizer_group
+from .tree_view import build_tree_payload
+
 
 def index(request):
     app_config = apps.get_app_config('graph_explorer')
@@ -15,6 +19,13 @@ def index(request):
     visualizer_plugins = plugin_service.plugins[visualizer_group]
     workspaces = workspace_manager.get_all_workspaces()
     active_workspace = workspace_manager.get_active_workspace()
+
+    tree_view_data = None
+    nodes_dict = {}
+
+    if active_workspace and active_workspace.graph:
+        tree_view_data, nodes_dict = build_tree_payload(active_workspace.graph)
+
     return render(
         request,
         'index.html',
@@ -23,7 +34,9 @@ def index(request):
             'visualizer_plugins': visualizer_plugins,
             'workspaces': workspaces,
             'active_workspace': active_workspace,
-            'datasources': get_available_datasources()
+            'datasources': get_available_datasources(),
+            'tree_view_data': tree_view_data,
+            'nodes_dict': nodes_dict,
         }
     )
 
@@ -41,8 +54,13 @@ def visualizer_plugin(request, id):
         active_workspace.set_selected_plugin(id)
 
     graph_html = view.render(id, active_workspace)
-    # bird_html = view.render(id, active_workspace, svg_id="bird-svg")
     script = view.get_platform_scripts()
+
+    tree_view_data = None
+    nodes_dict = {}
+
+    if active_workspace and active_workspace.graph:
+        tree_view_data, nodes_dict = build_tree_payload(active_workspace.graph)
 
     return render(
         request,
@@ -51,13 +69,15 @@ def visualizer_plugin(request, id):
             'title': 'Index',
             'visualizer_plugins': visualizer_plugins,
             'graph_html': graph_html,
-            # 'bird_html': bird_html,
             'platform_scripts': script,
             'workspaces': workspaces,
             'active_workspace': active_workspace,
-            'datasources': get_available_datasources()
+            'datasources': get_available_datasources(),
+            'tree_view_data': tree_view_data,
+            'nodes_dict': nodes_dict,
         }
     )
+
 
 def create_workspace(request):
     app_config = apps.get_app_config('graph_explorer')
@@ -71,15 +91,21 @@ def set_workspace(request, id):
     workspace_manager = app_config.workspace_manager
     plugin_service = app_config.plugin_service
     workspace_manager.set_active_workspace(id)
-    
+
     workspace = workspace_manager.get_active_workspace()
-    
+
+    tree_view_data = None
+    nodes_dict = {}
+
+    if workspace and workspace.graph:
+        tree_view_data, nodes_dict = build_tree_payload(workspace.graph)
+
     if workspace and workspace.graph and workspace.selected_plugin:
         view = VisualizerView(plugin_service)
         graph_html = view.render(workspace.selected_plugin, workspace)
-        # bird_html = view.render(workspace.selected_plugin, workspace, svg_id="bird-svg")
         script = view.get_platform_scripts()
         visualizer_plugins = plugin_service.plugins[visualizer_group]
+
         return render(
             request,
             'index.html',
@@ -87,15 +113,28 @@ def set_workspace(request, id):
                 'title': 'Index',
                 'visualizer_plugins': visualizer_plugins,
                 'graph_html': graph_html,
-                # 'bird_html': bird_html,
                 'platform_scripts': script,
                 'workspaces': workspace_manager.get_all_workspaces(),
                 'active_workspace': workspace,
-                'datasources': get_available_datasources()
+                'datasources': get_available_datasources(),
+                'tree_view_data': tree_view_data,
+                'nodes_dict': nodes_dict,
             }
         )
-    
-    return redirect('index')
+
+    return render(
+        request,
+        'index.html',
+        {
+            'title': 'Index',
+            'visualizer_plugins': plugin_service.plugins[visualizer_group],
+            'workspaces': workspace_manager.get_all_workspaces(),
+            'active_workspace': workspace,
+            'datasources': get_available_datasources(),
+            'tree_view_data': tree_view_data,
+            'nodes_dict': nodes_dict,
+        }
+    )
 
 
 def delete_workspace(request, id):
@@ -116,20 +155,23 @@ def open_file(request):
 
     if json_file and workspace:
         try:
-            import tempfile, os
+            import tempfile
+            import os
+
             workspace.set_filename(json_file.name)
             with tempfile.NamedTemporaryFile(delete=False, suffix='.json') as tmp:
                 for chunk in json_file.chunks():
                     tmp.write(chunk)
                 tmp_path = tmp.name
-            
+
             view = VisualizerView(plugin_service)
             view.load_json(tmp_path, workspace)
-            os.unlink(tmp_path) 
+            os.unlink(tmp_path)
         except Exception as e:
             print(f"Error loading file: {e}")
 
     return redirect('index')
+
 
 @require_POST
 def search_wikipedia(request):
@@ -171,20 +213,8 @@ def cli_command(request):
     new_graph, output = parser.execute(command, workspace.graph)
     workspace.set_graph(new_graph)
 
-
     if output == "__CLEAR_CONSOLE__":
         return JsonResponse({"clear_console": True})
 
-    graph_html = None  # None znaci ne diraj graph-area
-    if workspace.selected_plugin and workspace.graph:
-        view = VisualizerView(plugin_service)
-        graph_html = view.render(workspace.selected_plugin, workspace)
-
-
-    
-
-    response = {'output': output}
-
-
-    response['reload'] = True
+    response = {'output': output, 'reload': True}
     return JsonResponse(response)
