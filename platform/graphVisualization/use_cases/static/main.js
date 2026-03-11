@@ -1,5 +1,5 @@
 window.addEventListener("graph-ready", function (event) {
-  const { svgId, nodes, links, directed, width: mainWidth, height: mainHeight } = event.detail;
+  const { svgId } = event.detail;
 
   if (svgId === "d3-svg") {
     const mainSvg = d3.select("#d3-svg");
