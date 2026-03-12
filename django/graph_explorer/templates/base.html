@@ -118,15 +118,12 @@
                         {% csrf_token %}
                         <button type="submit">Clear search</button>
                     </form>
-                </div>
-
-                <div class="control-group">
                     <label>Filter:</label>
                     <form method="post" action="{% url 'add_filter' %}" style="display:inline;">
                         {% csrf_token %}
                         <input type="text" name="filter_attribute" placeholder="attribute">
 
-                        <select name="filter_operator">
+                        <select style="margin-right: 8px" name="filter_operator">
                             <option value=">">&gt;</option>
                             <option value=">=">&gt;=</option>
                             <option value="<">&lt;</option>
@@ -141,6 +138,12 @@
                     <form method="post" action="{% url 'clear_filters' %}" style="display:inline;">
                         {% csrf_token %}
                         <button type="submit">Clear filters</button>
+                    </form>
+
+                    <label>&nbsp</label>
+                    <form method="post" action="{% url 'clear_graph' %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit">🗑 Clear Graph</button>
                     </form>
                 </div>
 

@@ -15,5 +15,6 @@ urlpatterns = [
     path('filter/add/', views.add_filter, name="add_filter"),
     path('filter/remove/', views.remove_filter, name="remove_filter"),
     path('filter/clear/', views.clear_filters, name="clear_filters"),
+    path('graph/clear/', views.clear_graph, name="clear_graph"),
     path('cli/', views.cli_command, name="cli_command"),
 ]
