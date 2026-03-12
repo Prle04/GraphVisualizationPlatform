@@ -1,12 +1,15 @@
 import requests
-from collections import deque
-from typing import List, Set, Dict, Tuple
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime
+from typing import List, Set, Dict, Tuple, Optional
 
 from graphVisualization.api.model import Graph, Node
 from graphVisualization.api.services.plugin import DataSourcePlugin
 
 WIKIPEDIA_API = "https://en.wikipedia.org/api/rest_v1/page/summary/"
 WIKIPEDIA_ACTION_API = "https://en.wikipedia.org/w/api.php"
+
+MAX_WORKERS = 10  
 
 
 class WikipediaDatasource(DataSourcePlugin):
@@ -25,67 +28,93 @@ class WikipediaDatasource(DataSourcePlugin):
         :param depth: How many hops deep to crawl from the seed. Default is 2.
                       depth=1 -> seed + its links
                       depth=2 -> seed + its links + their links
-                      depth=3 -> one more level 
         :param max_links_per_page: Max number of outgoing links to follow per page. Default 30.
         :return: A directed Graph where nodes are Wikipedia articles and edges are links between them.
         """
         g = Graph(directed=True)
 
-        # BFS state
-        # queue holds (article_title, current_depth)
-        queue: deque = deque()
-        queue.append((start, 0))
-        enqueued: Set[str] = {start}
-
-        # Track visited so we don't re-scrape the same article
         visited: Set[str] = set()
-
-        # Store raw links per page BEFORE we know which ones become nodes
         scraped_links: Dict[str, List[str]] = {}
 
-        session = requests.Session()
-        session.headers.update({"User-Agent": "graph-datasource-wikipedia/0.1"})
+        # BFS level by level so we can batch-fetch each frontier in parallel
+        current_frontier: List[str] = [start]
+        visited.add(start)
 
-        while queue:
-            title, current_depth = queue.popleft()
-            enqueued.discard(title)
+        with requests.Session() as session:
+            session.headers.update({"User-Agent": "graph-datasource-wikipedia/0.1"})
 
-            if title in visited:
-                continue
-            visited.add(title)
+            for current_depth in range(depth + 1):
+                if not current_frontier:
+                    break
 
-            # Fetch article summary and links
-            node_data, links = self._fetch_article(session, title, max_links_per_page)
+                # Fetch all articles in this BFS level in parallel
+                results = self._fetch_articles_parallel(session, current_frontier, max_links_per_page)
 
-            if node_data is None:
-                continue
+                next_frontier: List[str] = []
 
-            node = Node(identifier=title, data=node_data)
-            g.add_node(node)
-            scraped_links[title] = links
+                for title, (node_data, links) in results.items():
+                    if node_data is None:
+                        continue
 
-            if current_depth < depth:
-                for link_title in links:
-                    if link_title not in visited and link_title not in enqueued:
-                        queue.append((link_title, current_depth + 1))
-                        enqueued.add(link_title)
+                    node = Node(identifier=title, data=node_data)
+                    g.add_node(node)
+                    scraped_links[title] = links
 
-        # Now add edges — only between nodes that actually exist in the graph
+                    if current_depth < depth:
+                        for link_title in links:
+                            if link_title not in visited:
+                                visited.add(link_title)
+                                next_frontier.append(link_title)
+
+                current_frontier = next_frontier
+
+        # Add edges only between nodes that exist in the graph
         for from_title, links in scraped_links.items():
             if from_title not in g.nodes:
                 continue
             for to_title in links:
                 if to_title in g.nodes and to_title != from_title:
-                    g.outgoing[from_title][to_title] = 1.0
-                    g.incoming[to_title][from_title] = 1.0
+                    if to_title not in g.outgoing.get(from_title, {}):
+                        g.add_edge(from_title, to_title, weight=1.0)
 
-        session.close()
-        # print(f"Loaded graph with {len(g.nodes)} nodes and {self._count_mutual_edges(g)} mutual edges.")
         return g
 
-    def _fetch_article(self, session: requests.Session, title: str, max_links: int) -> Tuple[dict, List[str]]:
+    def _fetch_articles_parallel(
+        self,
+        session: requests.Session,
+        titles: List[str],
+        max_links: int,
+    ) -> Dict[str, Tuple[Optional[dict], List[str]]]:
+        """
+        Fetches multiple articles concurrently using a thread pool.
+        Returns a dict mapping title -> (node_data, links).
+        """
+        results: Dict[str, Tuple[Optional[dict], List[str]]] = {}
+
+        with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
+            future_to_title = {
+                executor.submit(self._fetch_article, session, title, max_links): title
+                for title in titles
+            }
+            for future in as_completed(future_to_title):
+                title = future_to_title[future]
+                try:
+                    results[title] = future.result()
+                except Exception:
+                    results[title] = (None, [])
+
+        return results
+
+    def _fetch_article(
+        self, session: requests.Session, title: str, max_links: int
+    ) -> Tuple[Optional[dict], List[str]]:
         """
         Fetches a Wikipedia article's summary data and its internal wiki links.
+
+        Node data includes:
+          - Strings : title, description, extract, url
+          - Integers: word_count, revision_id
+          - Datetimes: last_modified
 
         :return: (node_data dict, list of linked article titles) or (None, []) on failure
         """
@@ -93,26 +122,38 @@ class WikipediaDatasource(DataSourcePlugin):
             encoded_title = title.replace(" ", "_")
             summary_resp = session.get(
                 WIKIPEDIA_API + encoded_title,
-                timeout=8
+                timeout=8,
             )
             if summary_resp.status_code != 200:
                 return None, []
 
             summary = summary_resp.json()
 
+            
+            full_extract: str = summary.get("extract", "")
+            word_count: int = len(full_extract.split()) if full_extract else 0
+            revision_id: int = summary.get("revision", 0)     
+
+            raw_ts: str = summary.get("timestamp", "")
+            try:
+                last_modified: datetime = datetime.fromisoformat(raw_ts.replace("Z", "+00:00")).replace(tzinfo=None)
+            except (ValueError, AttributeError):
+                last_modified: datetime = datetime(1970, 1, 1)
+
             node_data = {
                 "title":       summary.get("title", title),
                 "description": summary.get("description", ""),
-                "extract":     summary.get("extract", "")[:100],  
+                "extract":     full_extract[:50],
                 "url":         summary.get("content_urls", {}).get("desktop", {}).get("page", ""),
-                "thumbnail":   summary.get("thumbnail", {}).get("source", "") if summary.get("thumbnail") else "",
+                "word_count":  word_count,
+                "revision_id": revision_id,
+                "last_modified": last_modified,
             }
 
         except requests.RequestException:
             return None, []
 
         links = self._fetch_links(session, title, max_links)
-
         return node_data, links
 
     def _fetch_links(self, session: requests.Session, title: str, max_links: int) -> List[str]:
@@ -170,7 +211,7 @@ class WikipediaDatasource(DataSourcePlugin):
         Each mutual pair is counted once.
         """
         count = 0
-        counted = set()
+        counted: Set[Tuple[str, str]] = set()
         for from_id in g.outgoing:
             for to_id in g.outgoing[from_id]:
                 if (to_id, from_id) not in counted:
