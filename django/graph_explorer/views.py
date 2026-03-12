@@ -1,12 +1,43 @@
 from django.shortcuts import render, redirect
 from django.apps import apps
 from django.views.decorators.http import require_POST
+from django.contrib import messages
 from graphVisualization.use_cases.plugin_recognition import PluginService
 from graphVisualization.use_cases.visualizer_view import VisualizerView
 from .apps import visualizer_group
 from importlib.metadata import entry_points
 from graphVisualization.use_cases.cli_parser import CLIParser
 from django.http import JsonResponse
+
+
+def _build_graph_context(plugin_service, active_workspace):
+    graph_html = ""
+    bird_html = ""
+    script = ""
+    if active_workspace and active_workspace.graph and active_workspace.selected_plugin:
+        view = VisualizerView(plugin_service)
+        graph_html = view.render(active_workspace.selected_plugin, active_workspace)
+        bird_html = view.render(active_workspace.selected_plugin, active_workspace, svg_id="bird-svg")
+        script = view.get_platform_scripts()
+    return graph_html, bird_html, script
+
+
+def _active_filters_for_workspace(workspace):
+    if not workspace:
+        return []
+    return workspace.graph_manager.get_filters()
+
+
+def _active_searches_for_workspace(workspace):
+    if not workspace:
+        return []
+    return workspace.graph_manager.get_searches()
+
+
+def _node_count_for_workspace(workspace):
+    if not workspace or not workspace.graph:
+        return 0
+    return len(workspace.graph.nodes)
 
 def index(request):
     app_config = apps.get_app_config('graph_explorer')
@@ -15,6 +46,7 @@ def index(request):
     visualizer_plugins = plugin_service.plugins[visualizer_group]
     workspaces = workspace_manager.get_all_workspaces()
     active_workspace = workspace_manager.get_active_workspace()
+    graph_html, bird_html, script = _build_graph_context(plugin_service, active_workspace)
     return render(
         request,
         'index.html',
@@ -23,7 +55,13 @@ def index(request):
             'visualizer_plugins': visualizer_plugins,
             'workspaces': workspaces,
             'active_workspace': active_workspace,
-            'datasources': get_available_datasources()
+            'datasources': get_available_datasources(),
+            'graph_html': graph_html,
+            'bird_html': bird_html,
+            'platform_scripts': script,
+            'active_filters': _active_filters_for_workspace(active_workspace),
+            'active_searches': _active_searches_for_workspace(active_workspace),
+            'node_count': _node_count_for_workspace(active_workspace),
         }
     )
 
@@ -55,7 +93,10 @@ def visualizer_plugin(request, id):
             'platform_scripts': script,
             'workspaces': workspaces,
             'active_workspace': active_workspace,
-            'datasources': get_available_datasources()
+            'datasources': get_available_datasources(),
+            'active_filters': _active_filters_for_workspace(active_workspace),
+            'active_searches': _active_searches_for_workspace(active_workspace),
+            'node_count': _node_count_for_workspace(active_workspace),
         }
     )
 
@@ -91,7 +132,10 @@ def set_workspace(request, id):
                 'platform_scripts': script,
                 'workspaces': workspace_manager.get_all_workspaces(),
                 'active_workspace': workspace,
-                'datasources': get_available_datasources()
+                'datasources': get_available_datasources(),
+                'active_filters': _active_filters_for_workspace(workspace),
+                'active_searches': _active_searches_for_workspace(workspace),
+                'node_count': _node_count_for_workspace(workspace),
             }
         )
     
@@ -156,6 +200,111 @@ def search_wikipedia(request):
 
     return redirect('index')
 
+
+@require_POST
+def apply_search(request):
+    app_config = apps.get_app_config('graph_explorer')
+    workspace_manager = app_config.workspace_manager
+    workspace = workspace_manager.get_active_workspace()
+
+    if not workspace:
+        return redirect('index')
+
+    query = request.POST.get('search_query', '').strip()
+    try:
+        workspace.graph_manager.add_search(query)
+        workspace.refresh_graph()
+    except Exception as e:
+        messages.error(request, f"Search not added: {e}")
+
+    return redirect('index')
+
+
+@require_POST
+def clear_search(request):
+    app_config = apps.get_app_config('graph_explorer')
+    workspace_manager = app_config.workspace_manager
+    workspace = workspace_manager.get_active_workspace()
+
+    if workspace:
+        workspace.graph_manager.clear_search()
+        workspace.refresh_graph()
+
+    return redirect('index')
+
+
+@require_POST
+def remove_search(request):
+    app_config = apps.get_app_config('graph_explorer')
+    workspace_manager = app_config.workspace_manager
+    workspace = workspace_manager.get_active_workspace()
+
+    if workspace:
+        search_id = request.POST.get('search_id', '').strip()
+        if search_id:
+            removed = workspace.graph_manager.remove_search(search_id)
+            if not removed:
+                messages.error(request, "Search chip not found.")
+            workspace.refresh_graph()
+
+    return redirect('index')
+
+
+@require_POST
+def add_filter(request):
+    app_config = apps.get_app_config('graph_explorer')
+    workspace_manager = app_config.workspace_manager
+    workspace = workspace_manager.get_active_workspace()
+
+    if not workspace:
+        return redirect('index')
+
+    attribute = request.POST.get('filter_attribute', '').strip()
+    operator = request.POST.get('filter_operator', '').strip()
+    value = request.POST.get('filter_value', '').strip()
+
+    if attribute and operator and value:
+        query = f"{attribute} {operator} {value}"
+        try:
+            workspace.graph_manager.add_filter(query)
+            workspace.refresh_graph()
+        except Exception as e:
+            messages.error(request, f"Filter not added: {e}")
+    else:
+        messages.error(request, "Filter requires attribute, operator and value.")
+
+    return redirect('index')
+
+
+@require_POST
+def remove_filter(request):
+    app_config = apps.get_app_config('graph_explorer')
+    workspace_manager = app_config.workspace_manager
+    workspace = workspace_manager.get_active_workspace()
+
+    if workspace:
+        filter_id = request.POST.get('filter_id', '').strip()
+        if filter_id:
+            removed = workspace.graph_manager.remove_filter(filter_id)
+            if not removed:
+                messages.error(request, "Filter chip not found.")
+            workspace.refresh_graph()
+
+    return redirect('index')
+
+
+@require_POST
+def clear_filters(request):
+    app_config = apps.get_app_config('graph_explorer')
+    workspace_manager = app_config.workspace_manager
+    workspace = workspace_manager.get_active_workspace()
+
+    if workspace:
+        workspace.graph_manager.clear_filters()
+        workspace.refresh_graph()
+
+    return redirect('index')
+
 def get_available_datasources():
     eps = entry_points(group="graphVisualization.datasource")
     return [ep.name for ep in eps]
@@ -165,7 +314,6 @@ def get_available_datasources():
 def cli_command(request):
     app_config = apps.get_app_config('graph_explorer')
     workspace_manager = app_config.workspace_manager
-    plugin_service = app_config.plugin_service
     workspace = workspace_manager.get_active_workspace()
 
     command = request.POST.get('command', '').strip()
@@ -174,8 +322,8 @@ def cli_command(request):
         return JsonResponse({'output': 'Error: No command or workspace.'})
 
     parser = CLIParser()
-    new_graph, output = parser.execute(command, workspace.graph)
-    workspace.set_graph(new_graph)
+    _, output = parser.execute(command, workspace.graph_manager)
+    workspace.refresh_graph()
 
     if command.startswith("clear graph"):
         workspace.set_filename(None)
@@ -193,7 +341,7 @@ def cli_command(request):
 
     
 
-    reload_needed = command.startswith(("create", "edit", "delete", "clear graph"))
+    reload_needed = command.startswith(("create", "edit", "delete", "clear", "search", "filter"))
 
     response = {
         'output': output,
