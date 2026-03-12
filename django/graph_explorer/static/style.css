@@ -186,13 +186,15 @@ body {
 }
 
 .graph-area {
-    flex: 3;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
     margin-bottom: 10px;
 }
 
 .console {
-    flex: 1;
-    min-height: 120px;
+    height: 200px;
+    flex-shrink: 0;
     background: #fafafa;
     display: flex;
     flex-direction: column;

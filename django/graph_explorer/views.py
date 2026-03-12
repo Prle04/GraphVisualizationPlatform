@@ -333,14 +333,6 @@ def cli_command(request):
     if output == "__CLEAR_CONSOLE__":
         return JsonResponse({"clear_console": True})
 
-    #graph_html = None  # None znaci ne diraj graph-area
-    #if workspace.selected_plugin and workspace.graph:
-    #    view = VisualizerView(plugin_service)
-    #    graph_html = view.render(workspace.selected_plugin, workspace)
-
-
-    
-
     reload_needed = command.startswith(("create", "edit", "delete", "clear", "search", "filter"))
 
     response = {
@@ -349,3 +341,17 @@ def cli_command(request):
     }
 
     return JsonResponse(response)
+
+@require_POST
+def clear_graph(request):
+    app_config = apps.get_app_config('graph_explorer')
+    workspace_manager = app_config.workspace_manager
+    workspace = workspace_manager.get_active_workspace()
+
+    if workspace:
+        workspace.graph_manager.clear_graph()
+        workspace.refresh_graph()
+        workspace.set_filename(None)
+        workspace.set_search(None)
+
+    return redirect('index')
