@@ -1,15 +1,19 @@
-from graphVisualization.api.model.graphClass import Graph, Node
+from graphVisualization.api.model.graphClass import Graph
 
 
 class CLIParser:
 
-    def execute(self, command: str, graph: Graph) -> tuple[Graph, str]:
+    def execute(self, command: str, manager) -> tuple[Graph | None, str]:
         """
         Izvrsava komandu nad grafom.
         Vraca (graph, output_message)
         """
+        if manager is None:
+            return None, "Error: No graph loaded."
+
+        graph = manager.get_current_graph()
         if graph is None:
-            return graph, "Error: No graph loaded."
+            return None, "Error: No graph loaded."
 
         parts = command.strip().split()
         if not parts:
@@ -19,81 +23,70 @@ class CLIParser:
 
         try:
             if cmd == "create":
-                return self._create(parts, graph)
+                return self._create(parts, manager)
             elif cmd == "edit":
-                return self._edit(parts, graph)
+                return self._edit(parts, manager)
             elif cmd == "delete":
-                return self._delete(parts, graph)
+                return self._delete(parts, manager)
             elif cmd == "search":
-                return self._search(parts, graph)
+                return self._search(parts, manager)
             elif cmd == "filter":
-                return self._filter(parts, graph)
+                return self._filter(parts, manager)
             elif cmd == "show":
                 return self._show(parts, graph)
             elif cmd == "clear":
-                return self._clear(parts,graph)
+                return self._clear(parts, manager)
             elif cmd == "help":
                 return graph, self._help()
             else:
                 return graph, f"Error: Unknown command '{cmd}'. Type 'help' for available commands."
         except Exception as e:
-            return graph, f"Error: {str(e)}"
+            return manager.get_current_graph(), f"Error: {str(e)}"
 
    
-    def _create(self, parts: list, graph: Graph) -> tuple[Graph, str]:
+    def _create(self, parts: list, manager) -> tuple[Graph, str]:
         if len(parts) < 2:
-            return graph, "Error: Expected 'create node' or 'create edge'"
+            return manager.get_current_graph(), "Error: Expected 'create node' or 'create edge'"
 
         target = parts[1].lower()
 
         if target == "node":
-            return self._create_node(parts, graph)
+            return self._create_node(parts, manager)
         elif target == "edge":
-            return self._create_edge(parts, graph)
+            return self._create_edge(parts, manager)
         else:
-            return graph, f"Error: Unknown target '{target}'. Use 'node' or 'edge'."
+            return manager.get_current_graph(), f"Error: Unknown target '{target}'. Use 'node' or 'edge'."
 
-    def _create_node(self, parts: list, graph: Graph) -> tuple[Graph, str]:
+    def _create_node(self, parts: list, manager) -> tuple[Graph, str]:
         node_id, properties = self._parse_id_and_properties(parts[2:])
         if node_id is None:
-            return graph, "Error: Missing --id parameter."
-        if node_id in graph.nodes:
-            return graph, f"Error: Node '{node_id}' already exists."
-        node = Node(identifier=node_id, data=properties)
-        graph.add_node(node)
-        return graph, f"Node '{node_id}' created with properties: {properties}"
+            return manager.get_current_graph(), "Error: Missing --id parameter."
+        manager.add_node(node_id, properties)
+        return manager.get_current_graph(), f"Node '{node_id}' created with properties: {properties}"
 
-    def _create_edge(self, parts: list, graph: Graph) -> tuple[Graph, str]:
-        node_id, properties = self._parse_id_and_properties(parts[2:])
+    def _create_edge(self, parts: list, manager) -> tuple[Graph, str]:
         from_id = self._parse_param(parts[2:], "--from")
         to_id = self._parse_param(parts[2:], "--to")
         weight = float(self._parse_param(parts[2:], "--weight") or 1.0)
 
         if from_id is None or to_id is None:
-            return graph, "Error: Missing --from or --to parameter."
-        if from_id not in graph.nodes:
-            return graph, f"Error: Node '{from_id}' does not exist."
-        if to_id not in graph.nodes:
-            return graph, f"Error: Node '{to_id}' does not exist."
-
-        graph.add_edge(from_id, to_id, weight)
-        return graph, f"Edge from '{from_id}' to '{to_id}' created."
+            return manager.get_current_graph(), "Error: Missing --from or --to parameter."
+        manager.add_edge(from_id, to_id, weight)
+        return manager.get_current_graph(), f"Edge from '{from_id}' to '{to_id}' created."
 
   
-    def _edit(self, parts: list, graph: Graph) -> tuple[Graph, str]:
+    def _edit(self, parts: list, manager) -> tuple[Graph, str]:
         if len(parts) < 2:
-            return graph, "Error: Expected 'edit node' or 'edit edge'"
+            return manager.get_current_graph(), "Error: Expected 'edit node' or 'edit edge'"
 
         target = parts[1].lower()
 
         if target == "node":
             node_id, properties = self._parse_id_and_properties(parts[2:])
             if node_id is None:
-                return graph, "Error: Missing --id parameter."
-            if node_id not in graph.nodes:
-                return graph, f"Error: Node '{node_id}' does not exist."
-            graph.nodes[node_id].data.update(properties)
-            return graph, f"Node '{node_id}' updated with: {properties}"
+                return manager.get_current_graph(), "Error: Missing --id parameter."
+            manager.edit_node(node_id, properties)
+            return manager.get_current_graph(), f"Node '{node_id}' updated with: {properties}"
 
         elif target == "edge":
             from_id = self._parse_param(parts[2:], "--from")
@@ -101,77 +94,63 @@ class CLIParser:
             weight = self._parse_param(parts[2:], "--weight")
 
             if from_id is None or to_id is None:
-                return graph, "Error: Missing --from or --to parameter."
-            if from_id not in graph.nodes or to_id not in graph.outgoing.get(from_id, {}):
-                return graph, f"Error: Edge from '{from_id}' to '{to_id}' does not exist."
+                return manager.get_current_graph(), "Error: Missing --from or --to parameter."
 
             if weight is not None:
-                graph.outgoing[from_id][to_id] = float(weight)
-                graph.incoming[to_id][from_id] = float(weight)
-                return graph, f"Edge from '{from_id}' to '{to_id}' weight updated to {weight}."
+                manager.edit_edge(from_id, to_id, float(weight))
+                return manager.get_current_graph(), f"Edge from '{from_id}' to '{to_id}' weight updated to {weight}."
 
-            return graph, "Error: Nothing to update. Use --weight."
+            return manager.get_current_graph(), "Error: Nothing to update. Use --weight."
 
-        return graph, f"Error: Unknown target '{target}'."
+        return manager.get_current_graph(), f"Error: Unknown target '{target}'."
 
-    def _delete(self, parts: list, graph: Graph) -> tuple[Graph, str]:
+    def _delete(self, parts: list, manager) -> tuple[Graph, str]:
         if len(parts) < 2:
-            return graph, "Error: Expected 'delete node' or 'delete edge'"
+            return manager.get_current_graph(), "Error: Expected 'delete node' or 'delete edge'"
 
         target = parts[1].lower()
 
         if target == "node":
             node_id, _ = self._parse_id_and_properties(parts[2:])
             if node_id is None:
-                return graph, "Error: Missing --id parameter."
-            if node_id not in graph.nodes:
-                return graph, f"Error: Node '{node_id}' does not exist."
-
-            has_edges = (
-                len(graph.outgoing.get(node_id, {})) > 0 or
-                len(graph.incoming.get(node_id, {})) > 0
-            )
-            if has_edges:
-                return graph, f"Error: Node '{node_id}' has edges. Delete edges first."
-
-            graph.remove_node(node_id)
-            return graph, f"Node '{node_id}' deleted."
+                return manager.get_current_graph(), "Error: Missing --id parameter."
+            manager.delete_node(node_id)
+            return manager.get_current_graph(), f"Node '{node_id}' deleted."
 
         elif target == "edge":
             from_id = self._parse_param(parts[2:], "--from")
             to_id = self._parse_param(parts[2:], "--to")
 
             if from_id is None or to_id is None:
-                return graph, "Error: Missing --from or --to parameter."
+                return manager.get_current_graph(), "Error: Missing --from or --to parameter."
 
-            graph.remove_edge(from_id, to_id)
-            return graph, f"Edge from '{from_id}' to '{to_id}' deleted."
+            manager.delete_edge(from_id, to_id)
+            return manager.get_current_graph(), f"Edge from '{from_id}' to '{to_id}' deleted."
 
-        return graph, f"Error: Unknown target '{target}'."
+        return manager.get_current_graph(), f"Error: Unknown target '{target}'."
 
-    def _search(self, parts: list, graph: Graph) -> tuple[Graph, str]:
+    def _search(self, parts: list, manager) -> tuple[Graph, str]:
         if len(parts) < 2:
-            return graph, "Error: Expected 'search <query>'"
+            return manager.get_current_graph(), "Error: Expected 'search <query>'"
         query = " ".join(parts[1:]).strip("'\"")
-        result = graph.search(query)
+        manager.add_search(query)
+        result = manager.get_current_graph()
         if not result.nodes:
-            return graph, f"No nodes found matching '{query}'."
-        
-        for node in result.nodes.values():
-            node.data["highlight"] = True
+            return result, f"Search '{query}' added. No nodes match all active search/filter chips."
             
         node_ids = list(result.nodes.keys())
-        return graph, f"Found {len(node_ids)} node(s): {', '.join(node_ids)}"
+        return result, f"Search '{query}' added. Found {len(node_ids)} node(s): {', '.join(node_ids)}"
 
-    def _filter(self, parts: list, graph: Graph) -> tuple[Graph, str]:
+    def _filter(self, parts: list, manager) -> tuple[Graph, str]:
         if len(parts) < 2:
-            return graph, "Error: Expected 'filter <attribute> <operator> <value>'"
+            return manager.get_current_graph(), "Error: Expected 'filter <attribute> <operator> <value>'"
         query = " ".join(parts[1:]).strip("'\"")
-        result = graph.filter(query)
+        manager.add_filter(query)
+        result = manager.get_current_graph()
         if not result.nodes:
-            return graph, f"No nodes match filter '{query}'."
+            return result, f"No nodes match filter '{query}'."
         node_ids = list(result.nodes.keys())
-        return graph, f"Filter matched {len(node_ids)} node(s): {', '.join(node_ids)}"
+        return result, f"Filter matched {len(node_ids)} node(s): {', '.join(node_ids)}"
     
 
     def _show(self, parts: list, graph: Graph) -> tuple[Graph, str]:
@@ -228,21 +207,28 @@ class CLIParser:
 
         return graph, f"Error: Unknown target '{target}'."
   
-    def _clear(self, parts: list, graph: Graph) -> tuple[Graph, str]:
-
+    def _clear(self, parts: list, manager) -> tuple[Graph, str]:
         if len(parts) < 2:
-            return graph, "Error: Expected 'clear graph' or 'clear console'"
+            return manager.get_current_graph(), "Error: Expected 'clear graph', 'clear console', 'clear search' or 'clear filters'"
 
         target = parts[1].lower()
 
         if target == "console":
-            return graph, "__CLEAR_CONSOLE__"
+            return manager.get_current_graph(), "__CLEAR_CONSOLE__"
 
         if target == "graph":
-            new_graph = Graph(directed=graph.directed)
-            return new_graph, "Graph cleared."
+            manager.clear_graph()
+            return manager.get_current_graph(), "Graph cleared."
 
-        return graph, f"Error: Unknown target '{target}'."
+        if target == "search":
+            manager.clear_search()
+            return manager.get_current_graph(), "Search cleared."
+
+        if target == "filters":
+            manager.clear_filters()
+            return manager.get_current_graph(), "Filters cleared."
+
+        return manager.get_current_graph(), f"Error: Unknown target '{target}'."
   
     def _help(self) -> str:
         return (
@@ -253,17 +239,18 @@ class CLIParser:
             "  edit edge --from=<id> --to=<id> --weight=<w>\n"
             "  delete node --id=<id>\n"
             "  delete edge --from=<id> --to=<id>\n"
-            "  search <query>\n"
-            "  filter <attribute> <operator> <value>\n"
+            "  search <query> (adds a search chip)\n"
+            "  filter <attribute> <operator> <value> (operators: == != < <= > >=)\n"
             "  show nodes\n"
             "  show edges\n"
             "  show node <id>\n"
             "  clear graph\n"
+            "  clear search (clears all search chips)\n"
+            "  clear filters\n"
             "  clear console\n"
             "  help"
         )
 
-   
     def _parse_id_and_properties(self, parts: list) -> tuple:
         node_id = None
         properties = {}
