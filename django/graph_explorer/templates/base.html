@@ -38,6 +38,17 @@
 
         {% if workspaces %}
 
+        {% if messages %}
+        <div class="message-container">
+            {% for message in messages %}
+            <div class="message {{ message.tags }}">
+                {{ message }}
+                <button class="message-close" onclick="this.parentElement.remove()">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
         <!-- TOP BAR -->
         <div class="topbar">
             <div class="top-left">
@@ -97,19 +108,71 @@
                 </div>
 
                 <div class="control-group">
-                    <label>Filter:</label>
-                    <input type="text">
-
-                    <select>
-                        <option>&gt;</option>
-                        <option>&lt;</option>
-                        <option>=</option>
-                    </select>
-
-                    <input type="text">
+                    <label>Graph Search:</label>
+                    <form method="post" action="{% url 'apply_search' %}" style="display:inline;">
+                        {% csrf_token %}
+                        <input type="text" name="search_query" placeholder="e.g. 2026">
+                        <button type="submit">Apply</button>
+                    </form>
+                    <form method="post" action="{% url 'clear_search' %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit">Clear search</button>
+                    </form>
                 </div>
 
-                <div class="applied"></div>
+                <div class="control-group">
+                    <label>Filter:</label>
+                    <form method="post" action="{% url 'add_filter' %}" style="display:inline;">
+                        {% csrf_token %}
+                        <input type="text" name="filter_attribute" placeholder="attribute">
+
+                        <select name="filter_operator">
+                            <option value=">">&gt;</option>
+                            <option value=">=">&gt;=</option>
+                            <option value="<">&lt;</option>
+                            <option value="<=">&lt;=</option>
+                            <option value="==">==</option>
+                            <option value="!=">!=</option>
+                        </select>
+
+                        <input type="text" name="filter_value" placeholder="value">
+                        <button type="submit">Add filter</button>
+                    </form>
+                    <form method="post" action="{% url 'clear_filters' %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit">Clear filters</button>
+                    </form>
+                </div>
+
+                <div class="applied">
+                    {% if active_workspace %}
+                    <span class="node-counter" data-ui="node-counter">
+                        Nodes: {{ node_count }}
+                    </span>
+                    {% endif %}
+
+                    {% for search in active_searches %}
+                    <span class="tag">
+                        search: {{ search.query }}
+                        <form method="post" action="{% url 'remove_search' %}" style="display:inline; margin-left:6px;">
+                            {% csrf_token %}
+                            <input type="hidden" name="search_id" value="{{ search.id }}">
+                            <button type="submit" class="tag-remove">x</button>
+                        </form>
+                    </span>
+                    {% endfor %}
+
+                    {% for filter in active_filters %}
+                    <span class="tag">
+                        {{ filter.query }}
+                        <form method="post" action="{% url 'remove_filter' %}" style="display:inline; margin-left:6px;">
+                            {% csrf_token %}
+                            <input type="hidden" name="filter_id" value="{{ filter.id }}">
+                            <button type="submit" class="tag-remove">x</button>
+                        </form>
+                    </span>
+                    {% endfor %}
+                </div>
 
             </div>
         </div>
@@ -152,7 +215,6 @@
                 </div>
 
                 <div class="console bordered-box" id="console">
-
                     <div class="console-header">
                         <span>Console</span>
                         <button id="toggleConsole">▼</button>
