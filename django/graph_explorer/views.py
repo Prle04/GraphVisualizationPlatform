@@ -12,12 +12,14 @@ from django.http import JsonResponse
 
 def _build_graph_context(plugin_service, active_workspace):
     graph_html = ""
+    bird_html = ""
     script = ""
     if active_workspace and active_workspace.graph and active_workspace.selected_plugin:
         view = VisualizerView(plugin_service)
         graph_html = view.render(active_workspace.selected_plugin, active_workspace)
+        bird_html = view.render(active_workspace.selected_plugin, active_workspace, svg_id="bird-svg")
         script = view.get_platform_scripts()
-    return graph_html, script
+    return graph_html, bird_html, script
 
 
 def _active_filters_for_workspace(workspace):
@@ -44,7 +46,7 @@ def index(request):
     visualizer_plugins = plugin_service.plugins[visualizer_group]
     workspaces = workspace_manager.get_all_workspaces()
     active_workspace = workspace_manager.get_active_workspace()
-    graph_html, script = _build_graph_context(plugin_service, active_workspace)
+    graph_html, bird_html, script = _build_graph_context(plugin_service, active_workspace)
     return render(
         request,
         'index.html',
@@ -55,6 +57,7 @@ def index(request):
             'active_workspace': active_workspace,
             'datasources': get_available_datasources(),
             'graph_html': graph_html,
+            'bird_html': bird_html,
             'platform_scripts': script,
             'active_filters': _active_filters_for_workspace(active_workspace),
             'active_searches': _active_searches_for_workspace(active_workspace),
