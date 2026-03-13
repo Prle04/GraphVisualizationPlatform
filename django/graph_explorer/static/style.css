@@ -520,3 +520,7 @@ input[type="file"] {
     color: white;
     font-size: 14px;
 }
+
+.visualizer-select {
+    cursor: pointer;
+}
