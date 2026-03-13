@@ -153,6 +153,11 @@
         h${nodeSize}
       `);
 
+    const selectNode = (event, d) => {
+      event.stopPropagation();
+      GraphObserver.publish("node-selected", { id: d.data.id }, "tree");
+    };
+
     const toggleExpand = (event, d) => {
       event.stopPropagation();
 
@@ -176,13 +181,21 @@
     };
 
     const node = svg.append("g")
-      .selectAll("g")
-      .data(nodes)
-      .join("g")
-      .classed("tree-view-node", true)
-      .attr("transform", d => `translate(0,${d.yPos + ROW_HEIGHT})`)
-      .style("cursor", d => hasExpandableContent(d.data) ? "pointer" : "default")
-      .on("click", toggleExpand);
+  .selectAll("g")
+  .data(nodes)
+  .join("g")
+  .classed("tree-view-node", true)
+  .attr("transform", d => `translate(0,${d.yPos + ROW_HEIGHT})`);
+
+    node.filter(d => hasExpandableContent(d.data))
+  .append("rect")
+  .attr("x", d => d.depth * nodeSize + 4)
+  .attr("y", -10)
+  .attr("width", 16)
+  .attr("height", 16)
+  .attr("fill", "transparent")
+  .style("cursor", "pointer")
+  .on("click", toggleExpand);
 
     node.filter(d => hasExpandableContent(d.data))
       .append("rect")
@@ -201,9 +214,11 @@
       .attr("fill", "#999");
 
     node.append("text")
-      .attr("dy", "0.32em")
-      .attr("x", d => d.depth * nodeSize + 20)
-      .text(d => d.data.name || "");
+  .attr("dy", "0.32em")
+  .attr("x", d => d.depth * nodeSize + 20)
+  .style("cursor", "pointer")
+  .text(d => d.data.name || "")
+  .on("click", selectNode);
 
     node.filter(d => d.data.expanded)
       .each(function (d) {
