@@ -17,13 +17,13 @@ Block visualizer plugin for the Graph Visualization Platform.
 Run from repository root (`GraphVisualizationPlatform`):
 
 ```powershell
-pip install -e .\api
-pip install -e .\visualizer-block
+pip install .\api
+pip install .\visualizer-block
 ```
 
 ## Reinstall after pyproject/code changes
 ```powershell
-pip install -e .\visualizer-block --upgrade
+pip install .\visualizer-block --upgrade
 ```
 
 ## Package notes

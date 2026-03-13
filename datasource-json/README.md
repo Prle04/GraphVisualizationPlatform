@@ -17,13 +17,13 @@ JSON datasource plugin for the Graph Visualization Platform.
 Run from repository root (`GraphVisualizationPlatform`):
 
 ```powershell
-pip install -e .\api
-pip install -e .\datasource-json
+pip install .\api
+pip install .\datasource-json
 ```
 
 ## Reinstall after pyproject/code changes
 ```powershell
-pip install -e .\datasource-json --upgrade
+pip install .\datasource-json --upgrade
 ```
 
 ## Package notes

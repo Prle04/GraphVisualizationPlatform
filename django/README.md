@@ -20,13 +20,13 @@ Django web application for the Graph Visualization Platform.
 Run from repository root (`GraphVisualizationPlatform`):
 
 ```powershell
-pip install -e .\api
-pip install -e .\platform
-pip install -e .\datasource-json
-pip install -e .\datasource-wikipedia
-pip install -e .\visualizer-block
-pip install -e .\visualizer-simple
-pip install -e .\django
+pip install .\api
+pip install .\platform
+pip install .\datasource-json
+pip install .\datasource-wikipedia
+pip install .\visualizer-block
+pip install .\visualizer-simple
+pip install .\django
 ```
 
 ## Run
@@ -47,7 +47,7 @@ App URL: http://127.0.0.1:8000
 
 ## Reinstall after pyproject/code changes
 ```powershell
-pip install -e .\django --upgrade
+pip install .\django --upgrade
 ```
 
 ## Package notes

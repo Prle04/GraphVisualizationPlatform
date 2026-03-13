@@ -60,12 +60,12 @@ Manual install:
 
 ```powershell
 pip install -r requirements.txt
-pip install -e .\api
-pip install -e .\platform
-pip install -e .\datasource-json
-pip install -e .\datasource-wikipedia
-pip install -e .\visualizer-block
-pip install -e .\visualizer-simple
+pip install .\api
+pip install .\platform
+pip install .\datasource-json
+pip install .\datasource-wikipedia
+pip install .\visualizer-block
+pip install .\visualizer-simple
 ```
 
 ## Quick Start (Unix/macOS)

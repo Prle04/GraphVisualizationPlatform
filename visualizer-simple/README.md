@@ -17,13 +17,13 @@ Simple visualizer plugin for the Graph Visualization Platform.
 Run from repository root (`GraphVisualizationPlatform`):
 
 ```powershell
-pip install -e .\api
-pip install -e .\visualizer-simple
+pip install .\api
+pip install .\visualizer-simple
 ```
 
 ## Reinstall after pyproject/code changes
 ```powershell
-pip install -e .\visualizer-simple --upgrade
+pip install .\visualizer-simple --upgrade
 ```
 
 ## Package notes

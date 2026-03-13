@@ -18,13 +18,13 @@ Core platform package for graph workspace and graph-state management.
 Run from repository root (`GraphVisualizationPlatform`):
 
 ```powershell
-pip install -e .\api
-pip install -e .\platform
+pip install .\api
+pip install .\platform
 ```
 
 ## Reinstall after pyproject/code changes
 ```powershell
-pip install -e .\platform --upgrade
+pip install .\platform --upgrade
 ```
 
 ## Usage example
