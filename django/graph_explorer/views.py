@@ -402,6 +402,10 @@ def clear_graph(request):
     if workspace:
         workspace.graph_manager.clear_graph()
         workspace.refresh_graph()
+
+        workspace.graph = None
+        workspace.selected_plugin = None
+
         workspace.set_filename(None)
         workspace.set_search(None)
 

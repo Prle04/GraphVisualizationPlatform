@@ -14,46 +14,81 @@ def node_title(node: Node) -> str:
     )
 
 
-def choose_tree_root(graph: Graph) -> str | None:
+def choose_tree_roots(graph: Graph) -> list[str]:
     if graph is None or not graph.nodes:
-        return None
+        return []
 
-    candidates = [
+    node_ids = set(graph.nodes.keys())
+
+    roots = [
         node_id
         for node_id in graph.nodes
-        if len(graph.incoming.get(node_id, {})) == 0
+        if len([
+            parent_id
+            for parent_id in graph.incoming.get(node_id, {}).keys()
+            if parent_id in node_ids
+        ]) == 0
     ]
 
-    if candidates:
-        return sorted(candidates)[0]
+    if roots:
+        return sorted(roots)
 
-    return next(iter(graph.nodes))
+    return [sorted(node_ids)[0]]
 
 
-def build_tree_payload(graph: Graph, root_id: str | None = None) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+def build_tree_payload(
+    graph: Graph,
+    root_id: str | None = None
+) -> tuple[dict[str, Any] | None, dict[str, Any]]:
     if graph is None or not graph.nodes:
         return None, {}
 
-    root_id = root_id or choose_tree_root(graph)
-    if root_id is None:
-        return None, {}
-
+    visible_node_ids = set(graph.nodes.keys())
     nodes_dict: dict[str, Any] = {}
 
     for node_id, node in graph.nodes.items():
+        children_ids = sorted(
+            child_id
+            for child_id in graph.outgoing.get(node_id, {}).keys()
+            if child_id in visible_node_ids
+        )
+
         nodes_dict[node_id] = {
             "id": node_id,
             "name": node_title(node),
             "data": node.data or {},
-            "children_ids": sorted(graph.outgoing.get(node_id, {}).keys()),
+            "children_ids": children_ids,
             "expanded": False,
             "children": [],
         }
 
-    root = {
-        **nodes_dict[root_id],
+    if root_id and root_id in nodes_dict:
+        root = {
+            **nodes_dict[root_id],
+            "expanded": True,
+            "children": [],
+        }
+        return root, nodes_dict
+
+    root_ids = choose_tree_roots(graph)
+    if not root_ids:
+        return None, {}
+
+    if len(root_ids) == 1:
+        root = {
+            **nodes_dict[root_ids[0]],
+            "expanded": True,
+            "children": [],
+        }
+        return root, nodes_dict
+
+    synthetic_root = {
+        "id": "__tree_root__",
+        "name": "Graph",
+        "data": {},
+        "children_ids": root_ids,
         "expanded": True,
         "children": [],
     }
 
-    return root, nodes_dict
+    return synthetic_root, nodes_dict
