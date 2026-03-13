@@ -35,6 +35,13 @@ def choose_tree_roots(graph: Graph) -> list[str]:
 
     return [sorted(node_ids)[0]]
 
+    #return [
+    #     max(
+    #         graph.nodes.keys(),
+    #         key=lambda n: len(graph.outgoing.get(n, {}))
+    #     )
+    # ]
+
 
 def build_tree_payload(
     graph: Graph,

@@ -49,6 +49,7 @@ class VisualizerView(object):
         main_url = static('main.js')
         bird_url = static('bird_view.js')
         console_url = static('console.js')
+        tree_url = static('tree_view.js')
         tooltip_html = '''
           <div id="platform-tooltip" style="
               position:absolute; background:#1a1a2e; color:#e0e0e0;
@@ -62,5 +63,6 @@ class VisualizerView(object):
             <script src="{observer_url}"></script>
             <script src="{main_url}"></script>
             <script src="{bird_url}"></script>
+            <script src="{tree_url}"></script>
             <script src="{console_url}"></script>
         '''
