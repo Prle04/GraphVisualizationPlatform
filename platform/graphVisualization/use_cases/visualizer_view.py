@@ -50,16 +50,8 @@ class VisualizerView(object):
         bird_url = static('bird_view.js')
         console_url = static('console.js')
         tree_url = static('tree_view.js')
-        tooltip_html = '''
-          <div id="platform-tooltip" style="
-              position:absolute; background:#1a1a2e; color:#e0e0e0;
-              border:1px solid #4f8ef7; padding:6px 10px; border-radius:4px;
-              font-size:12px; font-family:monospace; pointer-events:none;
-              opacity:0; transition:opacity 0.15s; z-index:1000;">
-          </div>
-        '''
+
         return f'''
-            {tooltip_html}
             <script src="{observer_url}"></script>
             <script src="{main_url}"></script>
             <script src="{bird_url}"></script>
