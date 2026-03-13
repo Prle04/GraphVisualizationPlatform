@@ -13,7 +13,7 @@ Wikipedia datasource plugin for the Graph Visualization Platform.
 - Local `graph-api` package from this repository
 
 ## Install (PowerShell)
-Run these commands from the repository root (`GraphVisualizationPlatform`):
+Run from repository root (`GraphVisualizationPlatform`):
 
 ```powershell
 .\venv\Scripts\Activate.ps1
@@ -22,15 +22,15 @@ python -m pip install -e .\api
 python -m pip install -e .\datasource-wikipedia
 ```
 
-
 ## Reinstall after pyproject/code changes
 ```powershell
 python -m pip install -e .\datasource-wikipedia --upgrade
 ```
 
-
 ## Package notes
+- Package name is `datasource-wikipedia`
+- Entry point group: `graphVisualization.datasource`
+- Entry point name: `datasource_wikipedia`
+- Entry point target: `wiki_plugin.wikipedia.datasource:WikipediaDatasource`
 - Dependencies are defined in `pyproject.toml`
-- Current dependencies include:
-  - `requests>=2.28`
-  - `graph-api>=0.1`
+- Build backend is `setuptools.build_meta`

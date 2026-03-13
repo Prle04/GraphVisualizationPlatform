@@ -12,7 +12,7 @@ Core API package for the Graph Visualization Platform.
 - `pip`
 
 ## Install (PowerShell)
-Run these commands from the repository root (`GraphVisualizationPlatform`):
+Run from repository root (`GraphVisualizationPlatform`):
 
 ```powershell
 .\venv\Scripts\Activate.ps1
