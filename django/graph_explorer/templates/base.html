@@ -195,17 +195,17 @@
 
                     <select id="visualizerSelect" class="visualizer-select">
 
-    <option value="" disabled {% if not active_workspace.selected_plugin %}selected{% endif %}>
-        Select visualizer
-    </option>
+                        <option value="" disabled {% if not active_workspace.selected_plugin %}selected{% endif %}>
+                            Select visualizer
+                        </option>
 
-    {% for p in visualizer_plugins %}
-    <option value="{% url 'visualizer_plugin' id=p.identifier %}" {% if active_workspace.selected_plugin == p.identifier %}selected{% endif %}>
-        {{ p.name }}
-    </option>
-    {% endfor %}
+                        {% for p in visualizer_plugins %}
+                        <option value="{% url 'visualizer_plugin' id=p.identifier %}" {% if active_workspace.selected_plugin == p.identifier %}selected{% endif %}>
+                            {{ p.name }}
+                        </option>
+                        {% endfor %}
 
-</select>
+                    </select>
 
                     {% else %}
 
@@ -292,33 +292,22 @@
     <script>
         window.CLI_URL = "{% url 'cli_command' %}";
         window.CSRF_TOKEN = "{{ csrf_token }}";
-    </script>
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
-
-    <script>
-
         document.addEventListener("DOMContentLoaded", function () {
-
             const visualizerSelect = document.getElementById("visualizerSelect");
-
             if (visualizerSelect) {
-
                 visualizerSelect.addEventListener("change", function () {
-
                     const url = this.value;
-
-                    if (url) {
-                        window.location.href = url;
-                    }
-
-                });
-
+                    if (url) { window.location.href = url; } });
             }
-
         });
-
     </script>
+
+    <div id="platform-tooltip" style="
+        position:absolute; background:#1a1a2e; color:#e0e0e0;
+        border:1px solid #4f8ef7; padding:6px 10px; border-radius:4px;
+        font-size:12px; font-family:monospace; pointer-events:none;
+        opacity:0; transition:opacity 0.15s; z-index:1000;">
+    </div>
 
     {{ platform_scripts | safe }}
 
