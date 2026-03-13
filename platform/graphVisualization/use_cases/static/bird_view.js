@@ -1,6 +1,6 @@
 window.addEventListener("graph-ready", function (event) {
-  const { svgId } = event.detail;
 
+  const { svgId } = event.detail;
   if (svgId !== "bird-svg") return;
 
   const mainData = window.__graphData["d3-svg"];
@@ -13,14 +13,37 @@ window.addEventListener("graph-ready", function (event) {
   const birdSvg = d3.select(birdSvgEl);
   const birdG = birdSvg.select("g");
 
-  const birdContainer = document.querySelector(".bird-view");
+  const graphArea = document.querySelector(".graph-area");
 
   function getNodeId(n) {
-    if (!n) return null;
     return typeof n === "object" ? n.id : n;
   }
 
   const posById = Object.fromEntries(mainData.nodes.map(n => [n.id, n]));
+
+  function getNodeCenter(nodeId) {
+    const p = posById[nodeId];
+    if (!p) return { x: 0, y: 0 };
+
+    const nodeEl = birdG.selectAll(".node-group")
+      .filter(d => d.id === nodeId)
+      .node();
+
+    if (nodeEl) {
+      const circle = nodeEl.querySelector("circle");
+      if (circle) {
+        return { x: p.x, y: p.y };
+      }
+
+      const bbox = nodeEl.getBBox();
+      return {
+        x: p.x + bbox.width / 2,
+        y: p.y + bbox.height / 2
+      };
+    }
+
+    return { x: p.x, y: p.y };
+  }
 
   function syncPositions() {
     birdG.selectAll(".node-group")
@@ -30,34 +53,45 @@ window.addEventListener("graph-ready", function (event) {
       });
 
     birdG.selectAll("line")
-      .attr("x1", d => posById[getNodeId(d.source)]?.x)
-      .attr("y1", d => posById[getNodeId(d.source)]?.y)
-      .attr("x2", d => posById[getNodeId(d.target)]?.x)
-      .attr("y2", d => posById[getNodeId(d.target)]?.y);
+      .attr("x1", d => getNodeCenter(getNodeId(d.source)).x)
+      .attr("y1", d => getNodeCenter(getNodeId(d.source)).y)
+      .attr("x2", d => getNodeCenter(getNodeId(d.target)).x)
+      .attr("y2", d => getNodeCenter(getNodeId(d.target)).y);
   }
 
   syncPositions();
 
-  const xs = mainData.nodes.map(n => n.x);
-  const ys = mainData.nodes.map(n => n.y);
+  function updateBounds() {
 
-  const padding = 40;
-  const minX = Math.min(...xs) - padding;
-  const minY = Math.min(...ys) - padding;
-  const maxX = Math.max(...xs) + padding;
-  const maxY = Math.max(...ys) + padding;
+    const bbox = birdG.node().getBBox();
+    const padding = 40;
 
-  const graphW = maxX - minX;
-  const graphH = maxY - minY;
+    const minX = bbox.x - padding;
+    const minY = bbox.y - padding;
+    const width = bbox.width + padding * 2;
+    const height = bbox.height + padding * 2;
 
-  birdSvgEl.setAttribute("viewBox", `${minX} ${minY} ${graphW} ${graphH}`);
-  birdSvgEl.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    birdSvgEl.setAttribute(
+      "viewBox",
+      `${minX} ${minY} ${width} ${height}`
+    );
+
+    return { minX, minY, maxX: minX + width, maxY: minY + height };
+  }
+
+  let bounds = updateBounds();
+
+  birdSvg.selectAll(".bird-viewport").remove();
+
+  const birdContainer = document.querySelector(".bird-view");
 
   const birdW = birdContainer.clientWidth || 240;
   const birdH = birdContainer.clientHeight || 150;
-  const birdScale = Math.min(birdW / graphW, birdH / graphH);
 
-  birdSvg.selectAll(".bird-viewport").remove();
+  const viewBoxW = bounds.maxX - bounds.minX;
+  const viewBoxH = bounds.maxY - bounds.minY;
+
+  const birdScale = Math.min(birdW / viewBoxW, birdH / viewBoxH);
 
   const viewport = birdSvg.append("rect")
     .attr("class", "bird-viewport")
@@ -78,11 +112,11 @@ window.addEventListener("graph-ready", function (event) {
     const rectX = -x / k;
     const rectY = -y / k;
 
-    const clampedX = Math.max(minX, rectX);
-    const clampedY = Math.max(minY, rectY);
+    const clampedX = Math.max(bounds.minX, rectX);
+    const clampedY = Math.max(bounds.minY, rectY);
 
-    const clampedRight = Math.min(maxX, rectX + w);
-    const clampedBottom = Math.min(maxY, rectY + h);
+    const clampedRight = Math.min(bounds.maxX, rectX + w);
+    const clampedBottom = Math.min(bounds.maxY, rectY + h);
 
     viewport
       .attr("x", clampedX)
@@ -92,8 +126,6 @@ window.addEventListener("graph-ready", function (event) {
   }
 
   mainData.simulation.on("tick.bird", syncPositions);
-
-  const graphArea = document.querySelector(".graph-area");
 
   updateViewport({
     transform: d3.zoomIdentity,
@@ -107,14 +139,19 @@ window.addEventListener("graph-ready", function (event) {
 
   GraphObserver.subscribe("node-selected", ({ id }, source) => {
     if (source === "bird") return;
-    birdG.selectAll(".node-group circle")
-        .attr("fill", d => d.id === id ? "#f7a44f" : "#4f8ef7");
-    birdG.selectAll(".node-group rect:first-child")
-        .attr("fill", d => d.id === id ? "#f7a44f" : "#4f8ef7");
+
+    birdG.selectAll(".node-group .node-shape")
+      .attr("fill", d => d.id === id ? "#f7a44f" : null);
+  });
+
+  GraphObserver.subscribe("node-drag-end", () => {
+    bounds = updateBounds();
   });
 
   document.getElementById("toggleConsole")?.addEventListener("click", () => {
+
     setTimeout(() => {
+
       const transform = d3.zoomTransform(document.getElementById("d3-svg"));
 
       updateViewport({
@@ -122,6 +159,7 @@ window.addEventListener("graph-ready", function (event) {
         mainWidth: graphArea.clientWidth,
         mainHeight: graphArea.clientHeight
       });
+
     }, 320);
   });
 });
