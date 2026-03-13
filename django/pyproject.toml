@@ -7,6 +7,6 @@ name = "graph-django"
 version = "0.1"
 description = "Graph explorer web application."
 dependencies = [
-    "graph-platform==0.1",
-    "Django>=6.0.1"
+    "Django>=6.0.1",
+    "graph-platform==0.1"
 ]

@@ -53,7 +53,7 @@ From repository root:
 Automatic install:
 
 ```powershell
-.\scripts\installation\install.bat
+.\scripts\install.bat
 ```
 
 Manual install:
@@ -73,8 +73,8 @@ pip install .\visualizer-simple
 From repository root:
 
 ```bash
-chmod +x ./scripts/installation/install.sh
-./scripts/installation/install.sh
+chmod +x ./scripts/install.sh
+./scripts/install.sh
 ```
 
 ## Run Django App

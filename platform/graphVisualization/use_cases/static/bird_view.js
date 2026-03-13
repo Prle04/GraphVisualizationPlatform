@@ -30,8 +30,8 @@ window.addEventListener("graph-ready", function (event) {
       .node();
 
     if (nodeEl) {
-      const circle = nodeEl.querySelector("circle");
-      if (circle) {
+      const centerZero = nodeEl.querySelector("circle, ellipse");
+      if (centerZero) {
         return { x: p.x, y: p.y };
       }
 
