@@ -1,5 +1,5 @@
 from graphVisualization.api.model.graphClass import Graph
-
+import shlex
 
 class CLIParser:
 
@@ -15,7 +15,8 @@ class CLIParser:
         if graph is None:
             return None, "Error: No graph loaded."
 
-        parts = command.strip().split()
+        #parts = command.strip().split()
+        parts = shlex.split(command.strip())
         if not parts:
             return graph, ""
 
