@@ -59,15 +59,13 @@ Automatic install:
 Manual install:
 
 ```powershell
-.\venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -e .\api
-python -m pip install -e .\platform
-python -m pip install -e .\datasource-json
-python -m pip install -e .\datasource-wikipedia
-python -m pip install -e .\visualizer-block
-python -m pip install -e .\visualizer-simple
-python -m pip install -e .\django
+pip install -r requirements.txt
+pip install -e .\api
+pip install -e .\platform
+pip install -e .\datasource-json
+pip install -e .\datasource-wikipedia
+pip install -e .\visualizer-block
+pip install -e .\visualizer-simple
 ```
 
 ## Quick Start (Unix/macOS)

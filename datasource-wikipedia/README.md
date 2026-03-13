@@ -16,15 +16,13 @@ Wikipedia datasource plugin for the Graph Visualization Platform.
 Run from repository root (`GraphVisualizationPlatform`):
 
 ```powershell
-.\venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -e .\api
-python -m pip install -e .\datasource-wikipedia
+pip install -e .\api
+pip install -e .\datasource-wikipedia
 ```
 
 ## Reinstall after pyproject/code changes
 ```powershell
-python -m pip install -e .\datasource-wikipedia --upgrade
+pip install -e .\datasource-wikipedia --upgrade
 ```
 
 ## Package notes

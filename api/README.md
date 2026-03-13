@@ -15,14 +15,12 @@ Core API package for the Graph Visualization Platform.
 Run from repository root (`GraphVisualizationPlatform`):
 
 ```powershell
-.\venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -e .\api
+pip install -e .\api
 ```
 
 ## Reinstall after pyproject/code changes
 ```powershell
-python -m pip install -e .\api --upgrade
+pip install -e .\api --upgrade
 ```
 
 ## Package notes
