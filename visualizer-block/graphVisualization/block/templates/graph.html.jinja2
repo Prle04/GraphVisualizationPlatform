@@ -136,7 +136,10 @@ const simulation = d3.forceSimulation(nodes)
     .attr("font-size", 13)
     .attr("font-weight", "bold")
     .attr("fill", "#f9fafb")
-    .text(d => getTitle(d));
+    .text(d => {
+      const title = String(getTitle(d) ?? "");
+      return title.length > 20 ? title.slice(0, 20) + "..." : title;
+    });
 
   node.each(function(d) {
     const group = d3.select(this);

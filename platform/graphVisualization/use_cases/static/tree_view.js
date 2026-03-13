@@ -16,6 +16,8 @@
   const ATTR_LINE_HEIGHT = 17;
   const NODE_BOTTOM_PADDING = 8;
 
+  let selectedNodeId = null;
+
   data.expanded = data.expanded ?? true;
   data.children = [];
 
@@ -91,7 +93,6 @@
 
       if (isCycle(childId, node)) {
         childClone.name = `${childClone.name} ↺`;
-        childClone.children_ids = [];
         childClone.is_cycle = true;
       }
 
@@ -117,6 +118,62 @@
       ATTR_START_Y + (attrs.length - 1) * ATTR_LINE_HEIGHT + 22 + NODE_BOTTOM_PADDING
     );
   }
+
+  function findPathToNode(targetId) {
+  if (!targetId || !data) return null;
+
+  const visited = new Set();
+
+  function dfs(nodeData, path) {
+    if (!nodeData || visited.has(nodeData.id)) return null;
+    visited.add(nodeData.id);
+
+    const nextPath = [...path, nodeData.id];
+    if (nodeData.id === targetId) return nextPath;
+
+    for (const childId of nodeData.children_ids || []) {
+      const child = allNodes[childId];
+      if (!child) continue;
+
+      const result = dfs(child, nextPath);
+      if (result) return result;
+    }
+
+    return null;
+  }
+
+  return dfs(data, []);
+}
+
+function ensurePathExpanded(path) {
+  if (!Array.isArray(path) || path.length === 0) return;
+
+  let current = data;
+  current.expanded = true;
+
+  for (let i = 1; i < path.length; i++) {
+    const nextId = path[i];
+
+    if (!Array.isArray(current.children)) {
+      current.children = [];
+    }
+
+    let nextNode = current.children.find(child => child.id === nextId);
+
+    if (!nextNode) {
+      const sourceNode = allNodes[nextId];
+      if (!sourceNode) return;
+
+      nextNode = structuredClone(sourceNode);
+      nextNode.expanded = false;
+      nextNode.children = [];
+      current.children.push(nextNode);
+    }
+
+    nextNode.expanded = true;
+    current = nextNode;
+  }
+}
 
   function render() {
     emptySvg();
@@ -161,7 +218,6 @@
     const toggleExpand = (event, d) => {
       event.stopPropagation();
 
-      if (d.data.is_cycle) return;
       if (!hasExpandableContent(d.data)) return;
 
       d.data.expanded = !d.data.expanded;
@@ -185,6 +241,7 @@
   .data(nodes)
   .join("g")
   .classed("tree-view-node", true)
+  .attr("data-node-id", d => d.data.id)
   .attr("transform", d => `translate(0,${d.yPos + ROW_HEIGHT})`);
 
   node.filter(d => hasExpandableContent(d.data))
@@ -221,6 +278,7 @@
   .attr("dy", "0.32em")
   .attr("x", d => d.depth * nodeSize + 20)
   .style("cursor", "pointer")
+  .style("font-weight", d => d.data.id === selectedNodeId ? "700" : "400")
   .text(d => d.data.name || "")
   .on("click", selectNode);
 
@@ -238,8 +296,8 @@
     attrs.forEach(([k, v], i) => {
     let value = String(v ?? "");
 
-    if (value.length > 25) {
-      value = value.slice(0, 25) + "...";
+    if (value.length > 20) {
+      value = value.slice(0, 20) + "...";
     }
 
     text.append("tspan")
@@ -260,6 +318,39 @@
       .attr("height", Math.ceil(bbox.y + bbox.height + 60));
   });
   }
+
+  if (typeof GraphObserver !== "undefined" && GraphObserver.subscribe) {
+  GraphObserver.subscribe("node-selected", ({ id }, source) => {
+    selectedNodeId = id;
+
+    if (!id || source === "tree") {
+      render();
+      return;
+    }
+
+    const path = findPathToNode(id);
+    if (!path) {
+      render();
+      return;
+    }
+
+    ensurePathExpanded(path);
+    render();
+
+    requestAnimationFrame(() => {
+      const selectedElement = document.querySelector(
+        `#tree-view-svg .tree-view-node[data-node-id="${id}"]`
+      );
+
+      if (selectedElement) {
+        selectedElement.scrollIntoView({
+          behavior: "smooth",
+          block: "center"
+        });
+      }
+    });
+  });
+}
 
   render();
 })();
