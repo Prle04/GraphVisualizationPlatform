@@ -47,6 +47,7 @@ def index(request):
     app_config = apps.get_app_config('graph_explorer')
     plugin_service: PluginService = app_config.plugin_service
     workspace_manager = app_config.workspace_manager
+    plugin_service.load_plugins(visualizer_group)
     visualizer_plugins = plugin_service.plugins[visualizer_group]
     workspaces = workspace_manager.get_all_workspaces()
     active_workspace = workspace_manager.get_active_workspace()
@@ -83,6 +84,8 @@ def visualizer_plugin(request, id):
     app_config = apps.get_app_config('graph_explorer')
     plugin_service: PluginService = app_config.plugin_service
     workspace_manager = app_config.workspace_manager
+
+    plugin_service.load_plugins(visualizer_group)
     visualizer_plugins = plugin_service.plugins[visualizer_group]
     view = VisualizerView(plugin_service)
     workspaces = workspace_manager.get_all_workspaces()
@@ -148,7 +151,10 @@ def set_workspace(request, id):
         graph_html = view.render(workspace.selected_plugin, workspace)
         bird_html = view.render(workspace.selected_plugin, workspace, svg_id="bird-svg")
         script = view.get_platform_scripts()
+        plugin_service.load_plugins(visualizer_group)
         visualizer_plugins = plugin_service.plugins[visualizer_group]
+
+        
 
         return render(
             request,
