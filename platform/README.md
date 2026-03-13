@@ -46,17 +46,159 @@ _, output = parser.execute("create node --id=1 --property name=Alice", manager)
 print(output)
 ```
 
-## CLI command examples
-```text
-create node --id=1 --property name=Alice --property age=30
-create node --id=2 --property name=Bob
-create edge --from=1 --to=2 --weight=1
-show nodes
-search Alice
-filter age >= 30
-edit node --id=1 --property age=31
-delete edge --from=1 --to=2
-```
+# Graph Explorer CLI
+
+Graph Explorer provides an interactive **Command Line Interface (CLI)**
+that allows users to manipulate graphs directly from the console.
+
+Using CLI commands you can:
+
+-   create nodes and edges
+-   edit graph elements
+-   delete nodes and edges
+-   search and filter graph data
+-   clear the graph
+-   inspect available commands
+
+The CLI operates on the **currently active workspace graph**.
+
+------------------------------------------------------------------------
+
+# Available Commands
+
+## 1. Create
+
+Create new nodes or edges in the graph.
+
+### Create a node
+
+    create node --id=Marko
+
+### Create a node with properties
+
+    create node --id=Petar --property name=Petar --property role=Engineer
+
+### Create an edge
+
+    create edge --from=Luka --to=Ana
+
+### Create a weighted edge
+
+    create edge --from=Luka --to=Ana --weight=2
+
+------------------------------------------------------------------------
+
+## 2. Edit
+
+Modify existing nodes or edges.
+
+### Edit node properties
+
+    edit node --id=Luka --property role=Manager
+
+### Add multiple properties
+
+    edit node --id=Luka --property age=25 --property role=Engineer
+
+### Update edge weight
+
+    edit edge --from=Luka --to=Ana --weight=5
+
+------------------------------------------------------------------------
+
+## 3. Delete
+
+Remove nodes or edges from the graph.
+
+### Delete a node
+
+    delete node --id=Marko
+
+⚠️ A node cannot be deleted if it still has connected edges.\
+You must delete the edges first.
+
+### Delete an edge
+
+    delete edge --from=Luka --to=Ana
+
+------------------------------------------------------------------------
+
+## 4. Search
+
+Search nodes using keywords.
+
+### Search nodes
+
+    search Luka
+
+### Search using keywords
+
+    search company
+
+Example output:
+
+    Found 2 node(s): Luka, Ana
+
+------------------------------------------------------------------------
+
+## 5. Filter
+
+Filter nodes based on attribute values.
+
+### Filter by numeric condition
+
+    filter age > 25
+
+### Filter by equality
+
+    filter role = Engineer
+
+### Filter by lower value
+
+    filter salary < 1000
+
+------------------------------------------------------------------------
+
+## 6. Clear
+
+### Clear graph
+Remove all nodes and edges from the current graph.
+
+    clear graph
+    
+### Clear console
+Clear console view
+    
+    clear console
+
+------------------------------------------------------------------------
+
+## 7. Help
+
+Display all available CLI commands.
+
+    help
+
+------------------------------------------------------------------------
+
+# Command Syntax Summary
+
+    create node --id=<id> --property key=value
+    create edge --from=<id> --to=<id> --weight=<w>
+
+    edit node --id=<id> --property key=value
+    edit edge --from=<id> --to=<id> --weight=<w>
+
+    delete node --id=<id>
+    delete edge --from=<id> --to=<id>
+
+    search <query>
+
+    filter <attribute> <operator> <value>
+
+    clear
+
+    help
 
 ## Package notes
 - Package name is `graph-platform`
