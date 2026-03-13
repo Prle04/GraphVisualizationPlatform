@@ -498,3 +498,25 @@ input[type="file"] {
     overflow: hidden;
     box-sizing: border-box;
 }
+
+.view-switch {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.visualizer-label {
+    font-size: 13px;
+    color: #888;
+}
+
+.visualizer-select {
+    width: 100%;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid #444;
+    background: #1f1f1f;
+    color: white;
+    font-size: 14px;
+}

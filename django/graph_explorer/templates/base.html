@@ -187,32 +187,48 @@
             <!-- SIDEBAR -->
             <div class="sidebar">
 
-                <div class="view-switch">
+                <div class="view-switch bordered-box">
+
+                    <label class="visualizer-label">Visualizer</label>
+
                     {% if visualizer_plugins %}
-                    {% for p in visualizer_plugins %}
-                    <a href="{% url 'visualizer_plugin' id=p.identifier %}">
-                        {{p.name}}
-                    </a>
-                    {% endfor %}
+
+                    <select id="visualizerSelect" class="visualizer-select">
+
+    <option value="" disabled {% if not active_workspace.selected_plugin %}selected{% endif %}>
+        Select visualizer
+    </option>
+
+    {% for p in visualizer_plugins %}
+    <option value="{% url 'visualizer_plugin' id=p.identifier %}" {% if active_workspace.selected_plugin == p.identifier %}selected{% endif %}>
+        {{ p.name }}
+    </option>
+    {% endfor %}
+
+</select>
+
                     {% else %}
-                    <h5>Not recognized any visualization plugin</h5>
+
+                    <span>No visualization plugins available.</span>
+
                     {% endif %}
+
                 </div>
 
                 <div class="tree-view bordered-box">
                     <h4>Tree View</h4>
 
                     {% if tree_view_data %}
-                        <div class="tree-scroll-area">
-                            <div id="svg-container">
-                                <svg width="350" height="500" id="tree-view-svg"></svg>
-                            </div>
+                    <div class="tree-scroll-area">
+                        <div id="svg-container">
+                            <svg width="350" height="500" id="tree-view-svg"></svg>
                         </div>
+                    </div>
 
-                        {{ tree_view_data|json_script:"tree-view-data" }}
-                        {{ nodes_dict|json_script:"nodes-dict" }}
+                    {{ tree_view_data|json_script:"tree-view-data" }}
+                    {{ nodes_dict|json_script:"nodes-dict" }}
                     {% else %}
-                        <p>No tree data available.</p>
+                    <p>No tree data available.</p>
                     {% endif %}
                 </div>
 
@@ -280,6 +296,30 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
     <script src="{% static 'tree_view.js' %}"></script>
+
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const visualizerSelect = document.getElementById("visualizerSelect");
+
+            if (visualizerSelect) {
+
+                visualizerSelect.addEventListener("change", function () {
+
+                    const url = this.value;
+
+                    if (url) {
+                        window.location.href = url;
+                    }
+
+                });
+
+            }
+
+        });
+
+    </script>
 
     {{ platform_scripts | safe }}
 
