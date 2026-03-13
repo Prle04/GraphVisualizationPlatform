@@ -99,23 +99,43 @@ Visualizer group: `graphVisualization.visualizer`
 - `block` -> `graphVisualization.block.visualizer:BlockVisualizer`
 - `simple` -> `graphVisualization.simple.visualizer:SimpleGraphVisualizer`
 
-## Screenshots (Placeholder)
+## Screenshots 
 
-Add images later in `docs/screenshots/` and reference them here:
 
-- Workspace loading and active workspaces list
-- Block visualizer view
-- Simple visualizer view
-- Search/filter/CLI section
-
-Example markdown when ready:
-
-```md
-![Workspace](docs/screenshots/workspace.png)
-![Block Visualizer](docs/screenshots/block_visualizer.png)
-![Simple Visualizer](docs/screenshots/simple_visualizer.png)
 ![CLI](docs/screenshots/cli.png)
-```
+
+1. Picture Shows a graph from JSON datasource with console line showing and tree view
+
+<br>
+<br>
+
+![Wikipedia Graph](docs/screenshots/wikipedia_graph.png)
+
+2. Picture Shows a graph from wikipedia datasource
+
+<br>
+<br>
+
+![BLOCK Visualization](docs/screenshots/block_visualization.png)
+
+3. Picture Shows a graph with block visualization
+
+<br>
+<br>
+
+![SIMPLE Visualization](docs/screenshots/simple_visualization.png)
+
+4. Picture Shows a graph with simple visualization
+
+<br>
+<br>
+
+![FILTER](docs/screenshots/filter.png)
+
+5. Picture Shows filters and search being used and a choice beetwen which visualizators
+
+<br>
+<br>
 
 ## Package Documentation
 
