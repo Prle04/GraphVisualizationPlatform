@@ -34,14 +34,60 @@
       .attr("fill", "#aaa");
   }
 
-  const simulation = d3.forceSimulation(nodes)
-    .alpha(1)
-    .alphaDecay(0.003)
-    .velocityDecay(0.1)
-    .force("link", d3.forceLink(links).id(d => d.id).distance(120))
-    .force("charge", d3.forceManyBody().strength(-700))
-    .force("collision", d3.forceCollide().radius(100).strength(0.9))
-    .force("center", d3.forceCenter(width / 2, height / 2));
+  const tooltip = d3.select("body").append("div")
+    .style("position", "absolute")
+    .style("background", "#222")
+    .style("color", "#fff")
+    .style("padding", "6px 10px")
+    .style("border-radius", "4px")
+    .style("font-size", "12px")
+    .style("pointer-events", "none")
+    .style("opacity", 0);
+
+
+  const boxWidth = 220;
+  const headerHeight = 28;
+  const paddingX = 10;
+  const paddingY = 8;
+  const lineH = 16;
+
+  function getBoxHeight(d) {
+    const attrs = getAttributes(d);
+    const bodyHeight = Math.max(1, attrs.length) * lineH + paddingY * 2;
+    return headerHeight + bodyHeight;
+  }
+
+const simulation = d3.forceSimulation(nodes)
+  .alpha(1)
+  .alphaMin(0.001)
+  .alphaDecay(0.02)
+  .velocityDecay(0.35)
+  .force(
+    "link",
+    d3.forceLink(links)
+      .id(d => d.id)
+      .distance(240)
+      .strength(0.22)
+  )
+  .force(
+    "charge",
+    d3.forceManyBody()
+      .strength(-1800)
+      .distanceMax(1000)
+  )
+  .force(
+    "collision",
+    d3.forceCollide()
+      .radius(d => {
+        const h = getBoxHeight(d);
+        return Math.sqrt(boxWidth * boxWidth + h * h) / 2 + 24;
+      })
+      .strength(1)
+      .iterations(4)
+  )
+  .force("center", d3.forceCenter(width / 2, height / 2))
+  .force("x", d3.forceX(width / 2).strength(0.005))
+  .force("y", d3.forceY(height / 2).strength(0.005));
 
   const link = g.append("g")
     .selectAll("line")
@@ -64,18 +110,6 @@
       !internalKeys().includes(k) &&
       !["id", "name", "title", "label"].includes(k)
     );
-  }
-
-  const boxWidth = 220;
-  const headerHeight = 28;
-  const paddingX = 10;
-  const paddingY = 8;
-  const lineH = 16;
-
-  function getBoxHeight(d) {
-    const attrs = getAttributes(d);
-    const bodyHeight = Math.max(1, attrs.length) * lineH + paddingY * 2;
-    return headerHeight + bodyHeight;
   }
 
   const node = g.append("g")

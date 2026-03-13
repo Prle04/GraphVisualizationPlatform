@@ -1,0 +1,24 @@
+<div class="tree-node">
+    <div class="tree-node-row">
+        {% if node.children %}
+            <button type="button" class="tree-toggle" onclick="toggleTreeNode(this)">+</button>
+        {% else %}
+            <span class="tree-toggle-placeholder"></span>
+        {% endif %}
+
+        <span class="tree-node-label">
+            {{ node.title }}
+            {% if node.is_cycle %}
+                <span class="tree-cycle">↺</span>
+            {% endif %}
+        </span>
+    </div>
+
+    {% if node.children %}
+        <div class="tree-children" style="display:none;">
+            {% for child in node.children %}
+                {% include "tree_node.html" with node=child %}
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>

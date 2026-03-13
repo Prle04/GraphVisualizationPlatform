@@ -201,6 +201,19 @@
 
                 <div class="tree-view bordered-box">
                     <h4>Tree View</h4>
+
+                    {% if tree_view_data %}
+                        <div class="tree-scroll-area">
+                            <div id="svg-container">
+                                <svg width="350" height="500" id="tree-view-svg"></svg>
+                            </div>
+                        </div>
+
+                        {{ tree_view_data|json_script:"tree-view-data" }}
+                        {{ nodes_dict|json_script:"nodes-dict" }}
+                    {% else %}
+                        <p>No tree data available.</p>
+                    {% endif %}
                 </div>
 
                 <div class="bird-view bordered-box">
@@ -264,6 +277,9 @@
         window.CLI_URL = "{% url 'cli_command' %}";
         window.CSRF_TOKEN = "{{ csrf_token }}";
     </script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <script src="{% static 'tree_view.js' %}"></script>
 
     {{ platform_scripts | safe }}
 

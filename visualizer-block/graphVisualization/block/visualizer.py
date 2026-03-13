@@ -1,7 +1,18 @@
 import os
+from datetime import datetime, date
+
 from jinja2 import Environment, FileSystemLoader
+
 from graphVisualization.api.services.plugin import VisualizationPlugin
 from graphVisualization.api.model import Graph
+
+
+def serialize_node_data(data: dict) -> dict:
+    return {
+        k: v.isoformat() if isinstance(v, (datetime, date)) else v
+        for k, v in data.items()
+    }
+
 
 class BlockVisualizer(VisualizationPlugin):
 
@@ -12,9 +23,8 @@ class BlockVisualizer(VisualizationPlugin):
         return "Block view"
 
     def visualize(self, graph: Graph, svg_id: str = "d3-svg") -> str:
-
         nodes = [
-            {"id": nid, **node.data}
+            {"id": nid, **serialize_node_data(node.data)}
             for nid, node in graph.nodes.items()
         ]
 
