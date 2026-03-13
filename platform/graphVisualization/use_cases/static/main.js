@@ -36,16 +36,38 @@ window.addEventListener("graph-ready", function (event) {
         .on("end", (event, d) => {
           if (!event.active) mainSim.alphaTarget(0);
           d.fx = null; d.fy = null;
+          GraphObserver.publish("node-drag-end", { id: d.id }, "main");
         })
     );
 
-    mainG.selectAll(".node-group circle")
+    mainG.selectAll(".node-group").on("click", (event, d) => {
+      event.stopPropagation();
+      mainG.selectAll(".node-shape").attr("fill", null).attr("class", "node-shape");
+
+      d3.select(event.currentTarget).select(".node-shape").attr("fill", "#f7a44f");
+
+      const graphAreaEl = document.querySelector(".graph-area");
+      const mainWidth = graphAreaEl.clientWidth;
+      const mainHeight = graphAreaEl.clientHeight;
+
+      const scale = 1.5;
+      const tx = mainWidth / 2 - d.x * scale;
+      const ty = mainHeight / 2 - d.y * scale;
+
+      mainSvg.transition().duration(500).call(zoom.transform,
+        d3.zoomIdentity.translate(tx, ty).scale(scale)
+      );
+
+      GraphObserver.publish("node-selected", { id: d.id }, "main");
+    });
+
+    mainG.selectAll(".node-group .node-shape")
       .on("mouseover", (event, d) => {
-        const entries = Object.entries(d)
+        const datum = d || d3.select(event.currentTarget.closest(".node-group")).datum();
+        const entries = Object.entries(datum)
           .filter(([k]) => !["x","y","vx","vy","fx","fy","index"].includes(k))
           .map(([k, v]) => `<b>${k}</b>: ${v}`).join("<br>");
         d3.select("#platform-tooltip").html(entries).style("opacity", 1);
-        GraphObserver.publish("node-selected", { id: d.id }, "main");
       })
       .on("mousemove", (event) => {
         d3.select("#platform-tooltip")
@@ -56,8 +78,14 @@ window.addEventListener("graph-ready", function (event) {
 
     GraphObserver.subscribe("node-selected", ({ id }, source) => {
       if (source === "main") return;
-      mainG.selectAll(".node-group circle")
-        .attr("fill", d => d.id === id ? "#f7a44f" : "#4f8ef7");
+      mainG.selectAll(".node-shape")
+        .attr("fill", d => d.id === id ? "#f7a44f" : null);
+    });
+
+    mainSvg.on("click", () => {
+      mainG.selectAll(".node-shape")
+        .attr("fill", null).attr("class", "node-shape");
+      GraphObserver.publish("node-selected", { id: null }, "main");
     });
   }
 });

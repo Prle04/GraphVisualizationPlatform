@@ -9,7 +9,7 @@ class BlockVisualizer(VisualizationPlugin):
         return "visualizer_block"
 
     def name(self) -> str:
-        return "Block visualizer"
+        return "Block view"
 
     def visualize(self, graph: Graph, svg_id: str = "d3-svg") -> str:
 
