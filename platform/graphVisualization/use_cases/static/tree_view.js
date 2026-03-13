@@ -180,75 +180,85 @@
       render();
     };
 
-    const node = svg.append("g")
+  const node = svg.append("g")
   .selectAll("g")
   .data(nodes)
   .join("g")
   .classed("tree-view-node", true)
   .attr("transform", d => `translate(0,${d.yPos + ROW_HEIGHT})`);
 
-    node.filter(d => hasExpandableContent(d.data))
+  node.filter(d => hasExpandableContent(d.data))
   .append("rect")
   .attr("x", d => d.depth * nodeSize + 4)
   .attr("y", -10)
   .attr("width", 16)
   .attr("height", 16)
-  .attr("fill", "transparent")
+  .attr("fill", "white")
+  .attr("fill-opacity", 0)
+  .style("pointer-events", "all")
   .style("cursor", "pointer")
   .on("click", toggleExpand);
 
-    node.filter(d => hasExpandableContent(d.data))
-      .append("rect")
-      .attr("x", d => d.depth * nodeSize + 6)
-      .attr("y", -4)
-      .attr("width", 11)
-      .attr("height", 3)
-      .attr("fill", "#999");
+  node.filter(d => hasExpandableContent(d.data))
+  .append("rect")
+  .attr("x", d => d.depth * nodeSize + 6)
+  .attr("y", -4)
+  .attr("width", 11)
+  .attr("height", 3)
+  .attr("fill", "#999")
+  .style("pointer-events", "none");
 
-    node.filter(d => hasExpandableContent(d.data) && !d.data.expanded)
-      .append("rect")
-      .attr("x", d => d.depth * nodeSize + 10)
-      .attr("y", -8)
-      .attr("width", 3)
-      .attr("height", 11)
-      .attr("fill", "#999");
+  node.filter(d => hasExpandableContent(d.data) && !d.data.expanded)
+  .append("rect")
+  .attr("x", d => d.depth * nodeSize + 10)
+  .attr("y", -8)
+  .attr("width", 3)
+  .attr("height", 11)
+  .attr("fill", "#999")
+  .style("pointer-events", "none");
 
-    node.append("text")
+  node.append("text")
   .attr("dy", "0.32em")
   .attr("x", d => d.depth * nodeSize + 20)
   .style("cursor", "pointer")
   .text(d => d.data.name || "")
   .on("click", selectNode);
 
-    node.filter(d => d.data.expanded)
-      .each(function (d) {
-        const attrs = Object.entries(d.data.data || {});
-        const x = d.depth * nodeSize + 20;
+  node.filter(d => d.data.expanded)
+  .each(function (d) {
+    const attrs = Object.entries(d.data.data || {});
+    const x = d.depth * nodeSize + 20;
 
-        const text = d3.select(this)
-          .append("text")
-          .attr("x", x)
-          .attr("y", ATTR_START_Y)
-          .attr("class", "tree-attrs");
+    const text = d3.select(this)
+      .append("text")
+      .attr("x", x)
+      .attr("y", ATTR_START_Y)
+      .attr("class", "tree-attrs");
 
-        attrs.forEach(([k, v], i) => {
-          text.append("tspan")
-            .attr("x", x)
-            .attr("dy", i === 0 ? "0" : `${ATTR_LINE_HEIGHT}px`)
-            .text(`${k}: ${v}`);
-        });
-      });
+    attrs.forEach(([k, v], i) => {
+    let value = String(v ?? "");
 
-    requestAnimationFrame(() => {
-      const svgNode = svg.node();
-      if (!svgNode) return;
+    if (value.length > 25) {
+      value = value.slice(0, 25) + "...";
+    }
 
-      const bbox = svgNode.getBBox();
+    text.append("tspan")
+      .attr("x", x)
+      .attr("dy", i === 0 ? "0" : `${ATTR_LINE_HEIGHT}px`)
+      .text(`${k}: ${value}`);
+  });
+  });
 
-      svg
-        .attr("width", Math.ceil(bbox.x + bbox.width + 40))
-        .attr("height", Math.ceil(bbox.y + bbox.height + 60));
-    });
+  requestAnimationFrame(() => {
+    const svgNode = svg.node();
+    if (!svgNode) return;
+
+    const bbox = svgNode.getBBox();
+
+    svg
+      .attr("width", Math.ceil(bbox.x + bbox.width + 40))
+      .attr("height", Math.ceil(bbox.y + bbox.height + 60));
+  });
   }
 
   render();
