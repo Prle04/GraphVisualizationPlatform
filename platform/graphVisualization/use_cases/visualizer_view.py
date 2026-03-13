@@ -46,7 +46,9 @@ class VisualizerView(object):
         
     def get_platform_scripts(self) -> str:
         observer_url = static('observer.js')
-        platform_url = static('main.js')
+        main_url = static('main.js')
+        bird_url = static('bird_view.js')
+        console_url = static('console.js')
         tooltip_html = '''
           <div id="platform-tooltip" style="
               position:absolute; background:#1a1a2e; color:#e0e0e0;
@@ -58,5 +60,7 @@ class VisualizerView(object):
         return f'''
             {tooltip_html}
             <script src="{observer_url}"></script>
-            <script src="{platform_url}"></script>
+            <script src="{main_url}"></script>
+            <script src="{bird_url}"></script>
+            <script src="{console_url}"></script>
         '''

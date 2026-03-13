@@ -38,6 +38,17 @@
 
         {% if workspaces %}
 
+        {% if messages %}
+        <div class="message-container">
+            {% for message in messages %}
+            <div class="message {{ message.tags }}">
+                {{ message }}
+                <button class="message-close" onclick="this.parentElement.remove()">&times;</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
         <!-- TOP BAR -->
         <div class="topbar">
             <div class="top-left">
@@ -62,10 +73,32 @@
 
                     {% if 'datasource_wikipedia' in datasources %}
                     <label>Search:</label>
-                    <form method="post" action="{% url 'search_wikipedia' %}" style="display:inline;">
+                    <form method="post" action="{% url 'search_wikipedia' %}" style="display:inline;" id="wikiForm">
                         {% csrf_token %}
+
                         <input type="text" name="query" placeholder="Wikipedia page...">
-                        <button type="submit">Search</button>
+
+                        Depth:
+                        <select name="depth">
+                            <option value="1">1</option>
+                            <option value="2" selected>2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                        </select>
+
+                        Links/page:
+                        <select name="max_links">
+                            <option value="10">10</option>
+                            <option value="20" selected>20</option>
+                            <option value="30">30</option>
+                            <option value="40">40</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+
+                        <button type="submit" id="wikiSearchBtn">Search</button>
+                        <span id="wikiLoading" style="display:none; margin-left:10px;">Loading...</span>
                     </form>
                     {% endif %}
 
@@ -75,19 +108,74 @@
                 </div>
 
                 <div class="control-group">
+                    <label>Graph Search:</label>
+                    <form method="post" action="{% url 'apply_search' %}" style="display:inline;">
+                        {% csrf_token %}
+                        <input type="text" name="search_query" placeholder="e.g. 2026">
+                        <button type="submit">Apply</button>
+                    </form>
+                    <form method="post" action="{% url 'clear_search' %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit">Clear search</button>
+                    </form>
                     <label>Filter:</label>
-                    <input type="text">
+                    <form method="post" action="{% url 'add_filter' %}" style="display:inline;">
+                        {% csrf_token %}
+                        <input type="text" name="filter_attribute" placeholder="attribute">
 
-                    <select>
-                        <option>&gt;</option>
-                        <option>&lt;</option>
-                        <option>=</option>
-                    </select>
+                        <select style="margin-right: 8px" name="filter_operator">
+                            <option value=">">&gt;</option>
+                            <option value=">=">&gt;=</option>
+                            <option value="<">&lt;</option>
+                            <option value="<=">&lt;=</option>
+                            <option value="==">==</option>
+                            <option value="!=">!=</option>
+                        </select>
 
-                    <input type="text">
+                        <input type="text" name="filter_value" placeholder="value">
+                        <button type="submit">Add filter</button>
+                    </form>
+                    <form method="post" action="{% url 'clear_filters' %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit">Clear filters</button>
+                    </form>
+
+                    <label>&nbsp</label>
+                    <form method="post" action="{% url 'clear_graph' %}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit">🗑 Clear Graph</button>
+                    </form>
                 </div>
 
-                <div class="applied"></div>
+                <div class="applied">
+                    {% if active_workspace %}
+                    <span class="node-counter" data-ui="node-counter">
+                        Nodes: {{ node_count }}
+                    </span>
+                    {% endif %}
+
+                    {% for search in active_searches %}
+                    <span class="tag">
+                        search: {{ search.query }}
+                        <form method="post" action="{% url 'remove_search' %}" style="display:inline; margin-left:6px;">
+                            {% csrf_token %}
+                            <input type="hidden" name="search_id" value="{{ search.id }}">
+                            <button type="submit" class="tag-remove">x</button>
+                        </form>
+                    </span>
+                    {% endfor %}
+
+                    {% for filter in active_filters %}
+                    <span class="tag">
+                        {{ filter.query }}
+                        <form method="post" action="{% url 'remove_filter' %}" style="display:inline; margin-left:6px;">
+                            {% csrf_token %}
+                            <input type="hidden" name="filter_id" value="{{ filter.id }}">
+                            <button type="submit" class="tag-remove">x</button>
+                        </form>
+                    </span>
+                    {% endfor %}
+                </div>
 
             </div>
         </div>
@@ -143,7 +231,6 @@
                 </div>
 
                 <div class="console bordered-box" id="console">
-
                     <div class="console-header">
                         <span>Console</span>
                         <button id="toggleConsole">▼</button>
@@ -187,115 +274,8 @@
     </div>
 
     <script>
-        const toggleBtn = document.getElementById("toggleConsole");
-        const consoleBox = document.getElementById("console");
-        const cliInput = document.getElementById("cliInput");
-        const cliSubmit = document.getElementById("cliSubmit");
-        const consoleContent = document.getElementById("consoleContent");
-
-        let commandHistory = [];
-        let historyIndex = -1;
-
-
-        const savedHistory = sessionStorage.getItem("cli_history");
-        if (savedHistory) {
-            consoleContent.innerHTML = savedHistory;
-        }
-
-        if (toggleBtn) {
-            toggleBtn.addEventListener("click", () => {
-                consoleBox.classList.toggle("collapsed");
-                toggleBtn.textContent = consoleBox.classList.contains("collapsed") ? "▲" : "▼";
-            });
-        }
-
-        function appendOutput(command, output) {
-            const html = `<span class="prompt-echo">$ ${command}</span><br><span class="prompt-output">${output.replace(/\n/g, '<br>')}</span><br>`;
-
-            const line = document.createElement("div");
-            line.innerHTML = html;
-
-            consoleContent.appendChild(line);
-            consoleContent.scrollTop = consoleContent.scrollHeight;
-
-            // sacuvaj CLI istoriju
-            const history = sessionStorage.getItem("cli_history") || "";
-            sessionStorage.setItem("cli_history", history + html);
-        }
-
-        function submitCommand() {
-            const command = cliInput.value.trim();
-            if (!command) return;
-
-            commandHistory.push(command);
-            historyIndex = commandHistory.length;
-
-            fetch("{% url 'cli_command' %}", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded",
-                    "X-CSRFToken": "{{ csrf_token }}"
-                },
-                body: `command=${encodeURIComponent(command)}`
-            })
-                .then(res => res.json())
-                .then(data => {
-
-                    if (data.clear_console) {
-
-                        consoleContent.innerHTML = "";
-                        sessionStorage.removeItem("cli_history");
-                        cliInput.value = "";
-                        return;
-                    }
-
-                    appendOutput(command, data.output);
-
-                    if (data.reload) {
-                        location.reload();
-                        return;
-                    }
-
-                    cliInput.value = "";
-                })
-                .catch(err => appendOutput(command, "Error: " + err));
-        }
-
-        if (cliSubmit) {
-            cliSubmit.addEventListener("click", submitCommand);
-        }
-
-        if (cliInput) {
-            cliInput.addEventListener("keydown", (e) => {
-
-                if (e.key === "Enter") {
-                    submitCommand();
-                }
-
-                if (e.key === "ArrowUp") {
-
-                    if (historyIndex > 0) {
-                        historyIndex--;
-                        cliInput.value = commandHistory[historyIndex];
-                    }
-
-                    e.preventDefault();
-                }
-
-                if (e.key === "ArrowDown") {
-
-                    if (historyIndex < commandHistory.length - 1) {
-                        historyIndex++;
-                        cliInput.value = commandHistory[historyIndex];
-                    } else {
-                        cliInput.value = "";
-                    }
-
-                    e.preventDefault();
-                }
-
-            });
-        }
+        window.CLI_URL = "{% url 'cli_command' %}";
+        window.CSRF_TOKEN = "{{ csrf_token }}";
     </script>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
