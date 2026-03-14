@@ -12,6 +12,7 @@ class JSONDataSource(DataSourcePlugin):
     MAX_LIST_PREVIEW = 1000
     MAX_DEEP_SEARCH_ITEMS = 20
     MAX_SCHEMA_SAMPLE = 50
+    MAX_NODE_ID_LENGTH = 80
 
     COMMON_WEIGHTS = [
         "weight",
@@ -177,7 +178,7 @@ class JSONDataSource(DataSourcePlugin):
         if not node_id:
             return None
 
-        return node_id
+        return node_id[:self.MAX_NODE_ID_LENGTH]
 
     def _build_edge_id(self, source, target, directed):
         if directed:
@@ -348,26 +349,7 @@ class JSONDataSource(DataSourcePlugin):
                     if s in e and t in e:
                         return s, t
 
-        counter = {}
-
-        for e in sample:
-            if not isinstance(e, dict):
-                continue
-
-            keys = list(e.keys())
-
-            for i in range(len(keys)):
-                for j in range(len(keys)):
-                    if i == j:
-                        continue
-
-                    pair = (keys[i], keys[j])
-                    counter[pair] = counter.get(pair, 0) + 1
-
-        if not counter:
-            return None, None
-
-        return max(counter, key=counter.get)
+        return None, None
 
     def _detect_nodes_edges_schema(self, data):
         if not isinstance(data, dict):
@@ -828,7 +810,11 @@ class JSONDataSource(DataSourcePlugin):
                 return None
 
             if self._is_scalar(obj):
-                scalar_node_id = f"{path}:{str(obj)}"
+                value_str = str(obj)
+                if len(value_str) > 40:
+                    value_str = value_str[:40]
+
+                scalar_node_id = f"{path}:{value_str}"
                 scalar_node = self._get_or_create_node(graph, nodes, scalar_node_id)
                 if scalar_node is None:
                     return None
@@ -882,7 +868,7 @@ class JSONDataSource(DataSourcePlugin):
                 return list_node_id
 
             if isinstance(obj, dict):
-                node_id = self._extract_best_node_id(obj, fallback=path)
+                node_id = self._extract_best_node_id(obj, fallback=path[:self.MAX_NODE_ID_LENGTH])
                 node = self._get_or_create_node(graph, nodes, node_id)
                 if node is None:
                     return None
@@ -933,12 +919,13 @@ class JSONDataSource(DataSourcePlugin):
                         continue
 
                     if self._is_scalar(value):
-                        maybe_ref = self._normalize_node_id(value)
-                        if key not in self.COMMON_WEIGHTS and maybe_ref and maybe_ref in nodes:
+                        ref_id = self._looks_like_reference(value, nodes)
+
+                        if key not in self.COMMON_WEIGHTS and ref_id:
                             added = self._add_edge(
                                 graph,
                                 node_id,
-                                maybe_ref,
+                                ref_id,
                                 directed,
                                 seen_edges,
                                 weight=1.0,
@@ -946,7 +933,7 @@ class JSONDataSource(DataSourcePlugin):
                             )
                             if added:
                                 edge_count += 1
-                        continue
+                            continue
 
                     child_path = f"{node_id}.{key}"
                     walk(
@@ -985,6 +972,22 @@ class JSONDataSource(DataSourcePlugin):
 
         with open(file_path, encoding="utf-8") as f:
             data = json.load(f)
+
+        if self._looks_like_configuration_json(data):
+            print("\nDetected CONFIGURATION JSON → using STRUCTURE mode")
+
+            seen_edges = set()
+            edge_count = self._build_structure_graph(
+                graph,
+                data,
+                "root",
+                nodes,
+                seen_edges,
+                0,
+                {}
+            )
+
+            return graph
 
         if isinstance(data, list):
             all_edges = True
@@ -1042,7 +1045,7 @@ class JSONDataSource(DataSourcePlugin):
             weight_key
         )
 
-        if nested_edge_count > 0:
+        if nested_edge_count > 0 or len(graph.nodes) > 0:
             return graph
 
         print("\nSwitching to STRUCTURE GRAPH")
@@ -1064,3 +1067,41 @@ class JSONDataSource(DataSourcePlugin):
         print("Edges:", edge_count)
 
         return graph
+    
+
+    def _looks_like_reference(self, value, nodes):
+        if isinstance(value, str):
+            value = self._normalize_node_id(value)
+            if value and value in nodes:
+                return value
+
+        if isinstance(value, dict):
+            for k in self.POSSIBLE_ID_KEYS:
+                if k in value:
+                    ref = self._normalize_node_id(value[k])
+                    if ref and ref in nodes:
+                        return ref
+
+        return None
+
+    def _looks_like_configuration_json(self, data):
+        if not isinstance(data, dict):
+            return False
+
+        config_keys = {
+            "$schema",
+            "version",
+            "projects",
+            "dependencies",
+            "devDependencies",
+            "scripts",
+            "compilerOptions"
+        }
+
+        match_count = 0
+
+        for key in config_keys:
+            if key in data:
+                match_count += 1
+
+        return match_count >= 2
