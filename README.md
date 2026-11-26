@@ -9,7 +9,6 @@ The system is split into installable Python packages:
 - Visualizer plugins
 - Django integration app
 
-This README gives you a clean project skeleton. You can later add screenshots to the sections marked for visuals.
 
 ## Features
 
@@ -102,35 +101,35 @@ Visualizer group: `graphVisualization.visualizer`
 
 ![CLI](docs/screenshots/cli.png)
 
-1. Picture Shows a graph from JSON datasource with console line showing and tree view
+1. Shows a graph from JSON datasource with console line showing and tree view
 
 <br>
 <br>
 
 ![Wikipedia Graph](docs/screenshots/wikipedia_graph.png)
 
-2. Picture Shows a graph from wikipedia datasource
+2. Shows a graph from wikipedia datasource
 
 <br>
 <br>
 
 ![BLOCK Visualization](docs/screenshots/block_visualization.png)
 
-3. Picture Shows a graph with block visualization
+3. Shows a graph with block visualization
 
 <br>
 <br>
 
 ![SIMPLE Visualization](docs/screenshots/simple_visualization.png)
 
-4. Picture Shows a graph with simple visualization
+4. Shows a graph with simple visualization
 
 <br>
 <br>
 
 ![FILTER](docs/screenshots/filter.png)
 
-5. Picture Shows filters and search being used and a choice beetwen which visualizators
+5. Shows filters and search being used and a choice between visualizers
 
 <br>
 <br>
